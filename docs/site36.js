@@ -204,7 +204,7 @@
     if (activePosEl) activePosEl.textContent = String(activePos);
   }
 
-  function paintRow(i, flashClass) {
+  function paintRow(i, flashClass, skipSummary) {
     var row = rows[i];
     if (!row) return;
     var cell = row.querySelector('.lp-qty');
@@ -232,7 +232,7 @@
     if (returnBtn) {
       returnBtn.setAttribute('aria-label', 'Возврат +' + RETURN_STEP + ': ' + name);
     }
-    updateUnitSummary();
+    if (!skipSummary) updateUnitSummary();
   }
 
   function appendLog(kind, deltaText, itemName, newQty) {
@@ -359,7 +359,7 @@
       }
       qty[i] = item.qty;
       units[i] = item.unit;
-      paintRow(i, '');
+      paintRow(i, '', true);
     });
     if (empty) journal.replaceChildren(empty);
     renderReqStage();
@@ -392,7 +392,7 @@
         appendLog('ret', 'Возврат +' + RETURN_STEP, row.getAttribute('data-item'), qty[i]);
       });
     }
-    paintRow(i, '');
+    paintRow(i, '', true);
   });
 
   modeBtns.forEach(function (btn) {
