@@ -490,7 +490,18 @@
   function safeTrack(name, params) {
     if (typeof scope.trackSiteAction === 'function') {
       try { scope.trackSiteAction(name, params || {}); } catch (_) {}
+      return;
     }
+    if (typeof scope.trackPublicTool === 'function' && name === 'blank_builder_download') {
+      try { scope.trackPublicTool('blank_builder_download'); } catch (_) {}
+      return;
+    }
+    try {
+      if (typeof scope.gtag === 'function') scope.gtag('event', name, params || {});
+    } catch (_) {}
+    try {
+      if (typeof scope.ym === 'function') scope.ym(112255061, 'reachGoal', name, params || {});
+    } catch (_) {}
   }
 
   function initProfileQuiz() {
@@ -552,16 +563,19 @@
     var section = document.getElementById('blank-builder');
     if (!section) return;
     var rowsHost = document.getElementById('builderRowsHost');
+    if (!rowsHost) return;
     var addRowBtn = document.getElementById('builderAddRowBtn');
     var resetBtn = document.getElementById('builderResetBtn');
     var downloadBtn = document.getElementById('builderDownloadBtn');
     var orgInput = document.getElementById('builderOrgInput');
     var warehouseInput = document.getElementById('builderWarehouseInput');
     var statusEl = document.getElementById('builderStatus');
+    var postCtaEl = document.getElementById('builderPostCta');
     var docMetaEl = document.getElementById('builderDocMeta');
     var unitSummaryEl = document.getElementById('builderUnitSummary');
     var typeBtns = section.querySelectorAll('[data-builder-form]');
-    var currentForm = 'mb7';
+    var defaultFormAttr = section.getAttribute('data-default-form') || 'mb7';
+    var currentForm = (defaultFormAttr in FORM_TEMPLATES) ? defaultFormAttr : 'mb7';
 
     function wireRowDom(row) {
       row.querySelectorAll('[data-builder-field]').forEach(function (inp) {
@@ -600,6 +614,7 @@
         cap.textContent = f.label;
         var inp = document.createElement('input');
         inp.type = 'text';
+        inp.className = 'ym-hide-content';
         inp.setAttribute('data-builder-field', f.key);
         inp.placeholder = f.placeholder;
         inp.maxLength = f.max;
@@ -716,7 +731,11 @@
             statusEl.textContent = 'Файл ' + out.fileName + ' скачан (' + out.rowCount + ' поз., ' + out.unitSummary + ').';
             statusEl.dataset.state = 'ok';
           }
-          safeTrack('xlsx_builder_download', { form: currentForm });
+          if (postCtaEl) {
+            postCtaEl.hidden = false;
+            postCtaEl.classList.add('is-visible');
+          }
+          safeTrack('blank_builder_download', { form: currentForm });
         } catch (err) {
           if (statusEl) {
             statusEl.textContent = err && err.message ? err.message : 'Проверьте заполненные строки.';
@@ -730,7 +749,7 @@
       Array.prototype.forEach.call(rowsHost.children, wireRowDom);
       refreshSummary();
     } else {
-      loadTemplate('mb7');
+      loadTemplate(currentForm);
     }
   }
 

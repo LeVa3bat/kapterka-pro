@@ -2,47 +2,61 @@
    КАПТЁРКА PRO 4.0 — ВКЛАДКИ, ЛИЧНЫЙ КАБИНЕТ, ОПЛАТА PRO, СИНХРОНИЗАЦИЯ, APK
    ========================================================================== */
 
-/* Main Header Tab Navigation */
+/* Main Header Tab Navigation (calm secondary bar for existing users) */
 .main-tab-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 3px;
+  padding: 4px 6px;
   border-radius: 999px;
-  background: rgba(11, 22, 18, 0.92);
-  border: 1px solid rgba(110, 231, 183, 0.2);
-  box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: rgba(11, 22, 18, 0.78);
+  border: 1px solid rgba(110, 231, 183, 0.14);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+.nav-existing-label {
+  padding: 0 8px 0 6px;
+  color: #7d9990;
+  font: 500 0.72rem/1 var(--kf);
+  white-space: nowrap;
+  border-right: 1px solid rgba(110, 231, 183, 0.14);
+  margin-right: 2px;
 }
 .main-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  gap: 5px;
+  padding: 7px 11px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #b7ccc5;
-  font: 600 0.82rem/1 var(--kf);
+  color: #9bb5ac;
+  font: 500 0.8rem/1 var(--kf);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 .main-tab-btn:hover {
   color: #fff;
-  background: rgba(52, 211, 153, 0.12);
+  background: rgba(52, 211, 153, 0.1);
 }
 .main-tab-btn.active {
-  background: var(--gem);
-  color: #03150e;
-  font-weight: 700;
-  box-shadow: 0 3px 14px rgba(16, 185, 129, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  background: rgba(52, 211, 153, 0.2);
+  color: #ecfdf5;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.42);
 }
 .main-tab-btn.active.gold-tab {
-  background: var(--gg);
-  color: #191002;
-  box-shadow: 0 3px 14px rgba(245, 158, 11, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  background: rgba(251, 191, 36, 0.2);
+  color: #fef08a;
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.48);
+}
+@media (max-width: 980px) {
+  .nav-existing-label {
+    border-right: 0;
+    border-bottom: 1px solid rgba(110, 231, 183, 0.12);
+    padding: 6px 10px 8px;
+    margin: 0 0 4px;
+  }
 }
 
 /* Quick Account Pill */

@@ -227,7 +227,7 @@
   function authErrorMessage(code, data) {
     const map = {
       INVALID_EMAIL: "Проверьте адрес электронной почты.",
-      CALLSIGN_REQUIRED: "Укажите имя или позывной.",
+      CALLSIGN_REQUIRED: "Укажите ваше имя.",
       ACCOUNT_EXISTS: "Этот Email уже зарегистрирован. Переключитесь на вкладку «Войти».",
       USER_NOT_FOUND: "Аккаунт с таким Email не найден. Переключитесь на «Создать аккаунт».",
       TOO_SOON: "Код уже отправлен. Подождите минуту и попробуйте снова.",
@@ -541,7 +541,7 @@
     const newsletter = document.getElementById("regNewsletterCheck")?.checked !== false;
 
     setAuthAlert("", "");
-    if (!callsign) return notify("Укажите имя или позывной.", "error");
+    if (!callsign) return notify("Укажите ваше имя.", "error");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) return notify("Проверьте адрес электронной почты.", "error");
 
     pendingMode = "register";
