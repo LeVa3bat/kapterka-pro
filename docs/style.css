@@ -248,7 +248,7 @@ summary:focus-visible,
   left: 0;
   right: 0;
   z-index: 900;
-  height: 68px;
+  height: 62px;
   background: rgba(6, 13, 11, 0.94);
   border-bottom: 1px solid rgba(110, 231, 183, 0.16);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
@@ -679,8 +679,8 @@ textarea.form-input {
 
 /* Footer */
 .footer.neo-footer {
-  margin-top: 24px;
-  padding: 36px 0 32px;
+  margin-top: 0;
+  padding: 24px 0 22px;
   background: #040907;
   border-top: 1px solid var(--kb);
 }
@@ -748,13 +748,26 @@ textarea.form-input {
   .mobile-toggle { display: inline-flex; }
 }
 @media (max-width: 760px) {
-  .navbar { height: 60px; }
+  .navbar { height: 58px; }
   .nav-help-link { display: none; }
   .mobile-bottom-tabs { display: grid; }
   body.is-overview-tab:not(.is-logged-in) .mobile-bottom-tabs { display: none; }
-  body.is-overview-tab:not(.is-logged-in) .mobile-sticky-install { display: flex; }
-  body { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
-  .section { padding: 76px 0 36px; }
+  body.is-overview-tab:not(.is-logged-in) .mobile-sticky-install {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(105%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease, visibility 0.22s;
+  }
+  body.is-overview-tab.has-scrolled-past-hero:not(.is-logged-in) .mobile-sticky-install {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  .section { padding: 72px 0 32px; }
   .v3-modal-grid, .v3-contact-links { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
@@ -762,5 +775,8 @@ textarea.form-input {
   .logo-brand { font-size: 0.9rem; gap: 7px; }
   .logo-icon { width: 32px; height: 32px; }
   .user-quick-pill { padding: 5px 9px; font-size: 0.72rem; }
-  .neo-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .neo-footer-top { gap: 12px; padding-bottom: 14px; }
+  .neo-footer-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .neo-footer-links a, .neo-footer-links button { padding: 2px 0; font-size: 0.78rem; }
+  .neo-footer-bottom { margin-top: 10px; gap: 6px; font-size: 0.74rem; }
 }

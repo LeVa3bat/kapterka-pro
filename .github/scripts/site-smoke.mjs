@@ -341,7 +341,7 @@ const missingSitemapUrls = requiredSitemapUrls.filter(url => !sitemap.includes('
 if (missingSitemapUrls.length) fail('sitemap is missing URLs: ' + missingSitemapUrls.join(', '));
 else ok('sitemap contains all public indexable pages');
 
-if (!index.includes('lp-trust') || !index.includes('lp-resources') || !index.includes('href="security.html"') || !index.includes('href="updates.html"')) {
+if (!index.includes('lp-trust') || !index.includes('href="security.html"') || !index.includes('href="updates.html"')) {
   fail('professional trust/security/update surfaces are missing from homepage');
 }
 const securityPage = read('docs/security.html');
@@ -372,7 +372,11 @@ for (const [name, source] of [['index', index], ['security', securityPage], ['up
   if (!source.includes(releaseManifest.versionName)) fail(`${name} page does not show current release version`);
 }
 
-if (!index.includes('id="previewGalleryTrack"') || !index.includes('id="previewGalleryDots"') || !index.includes('id="modalScreenshotCounter"')) fail('professional screenshot gallery controls are missing');
+if (!index.includes('id="openAllScreensBtn"') || !index.includes('openGallerySlide(') || !index.includes('id="modalScreenshotCounter"')) fail('professional screenshot gallery controls are missing');
+const galleryShots = [...app.matchAll(/src:\s*'(screens\/[^']+)'/g)].map(m => m[1]);
+if (galleryShots.length < 10 || galleryShots.some(rel => !fs.existsSync(path.join(root, 'docs', rel)))) {
+  fail('SCREENSHOT_GALLERY assets are incomplete or missing on disk');
+}
 if (!app.includes('SCREENSHOT_GALLERY') || !app.includes('openGallerySlide') || !app.includes('shiftGallerySlide') || !app.includes('installPreviewGallery')) fail('screenshot gallery logic is incomplete');
 if (!app.includes('loadReleaseManifest') || !index.includes('data-release-version') || !index.includes('data-release-code')) fail('release manifest is not wired to visible site metadata');
 if (!app.includes("trackSiteAction('pro_view'") || !app.includes("trackSiteAction('scroll_depth'") || !app.includes("support_center_open")) fail('site funnel analytics coverage is incomplete');

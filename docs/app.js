@@ -280,6 +280,7 @@ function switchMainTab(tabId) {
     targetTab.setAttribute('aria-hidden', 'false');
   }
   document.body.classList.toggle('is-overview-tab', tabId === 'tabOverview');
+  if (typeof syncMobileStickyInstall === 'function') syncMobileStickyInstall();
 
   // Update navbar button highlight
   const btnMap = {
@@ -1466,6 +1467,7 @@ document.addEventListener('DOMContentLoaded', () => {
   installSiteFunnelTracking();
   loadReleaseManifest();
   installPreviewGallery();
+  installMobileStickyInstallObserver();
   installProfessionalReveal();
 
   // Check user session state and setup auth UI
@@ -1722,6 +1724,30 @@ async function loadReleaseManifest() {
     document.querySelectorAll('[data-release-size]').forEach(el => { el.textContent = (release.apkSize / 1024 / 1024).toFixed(2).replace('.', ',') + ' МиБ (' + release.apkSize + ' байт)'; });
     document.querySelectorAll('[data-release-integrity]').forEach(el => { el.textContent = release.versionName + ' • build ' + release.versionCode + ' • ' + release.apkSize + ' байт'; });
   } catch (_) {}
+}
+
+function syncMobileStickyInstall() {
+  const heroBtn = document.getElementById('heroRuStoreBtn');
+  if (!heroBtn || !document.body.classList.contains('is-overview-tab')) {
+    document.body.classList.remove('has-scrolled-past-hero');
+    return;
+  }
+  const rect = heroBtn.getBoundingClientRect();
+  document.body.classList.toggle('has-scrolled-past-hero', rect.bottom <= 60);
+}
+
+function installMobileStickyInstallObserver() {
+  const heroBtn = document.getElementById('heroRuStoreBtn');
+  if (!heroBtn) return;
+  syncMobileStickyInstall();
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(() => {
+      syncMobileStickyInstall();
+    }, { rootMargin: '-60px 0px 0px 0px', threshold: 0 });
+    io.observe(heroBtn);
+  }
+  window.addEventListener('scroll', syncMobileStickyInstall, { passive: true });
+  window.addEventListener('resize', syncMobileStickyInstall, { passive: true });
 }
 
 function installProfessionalReveal() {

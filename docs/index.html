@@ -167,7 +167,7 @@
   <link rel="preload" as="font" type="font/woff2" href="fonts/plex-sans-600-cyrillic.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="fonts/plex-sans-400-cyrillic.woff2" crossorigin>
   <!-- Собрано из style.css, tabs_and_cabinet.css, site36.css и landing.css -->
-  <link rel="stylesheet" href="site.bundle.min.css?v=20261205">
+  <link rel="stylesheet" href="site.bundle.min.css?v=20261205b">
 
   <!-- Favicon & Mobile Icons -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -290,11 +290,11 @@
         <div>КАПТЁРКА<span class="logo-pro">PRO</span></div>
       </a>
 
-      <div class="main-tab-nav" id="mainTabNav" role="tablist" aria-label="Разделы для пользователей">
-        <span class="nav-existing-label" aria-hidden="true">Уже пользуетесь?</span>
+      <div class="main-tab-nav" id="mainTabNav" role="tablist" aria-label="Разделы сайта">
         <button type="button" class="main-tab-btn active" id="btnTabOverview" role="tab" aria-controls="tabOverview" aria-selected="true" onclick="switchMainTab('tabOverview')">
           Обзор
         </button>
+        <span class="nav-existing-label" aria-hidden="true">Уже пользуетесь?</span>
         <button type="button" class="main-tab-btn" id="btnTabCabinet" role="tab" aria-controls="tabCabinet" aria-selected="false" onclick="switchMainTab('tabCabinet')">
           Личный кабинет
         </button>
@@ -337,7 +337,7 @@
 
               <div class="hero-mode-switch" role="group" aria-label="Выбор аудитории и набора бланков">
                 <button type="button" class="hero-mode-btn active" data-audience-mode="civil" aria-pressed="true">Мастерская / Склад / СТО</button>
-                <button type="button" class="hero-mode-btn" data-audience-mode="mil" aria-pressed="false">Подразделение (Ф-8 / Ф-18)</button>
+                <button type="button" class="hero-mode-btn" data-audience-mode="mil" aria-pressed="false">Подразделение (Ф-8/18)</button>
               </div>
 
               <h1><b id="heroTitleMain" style="font-weight:inherit">Учёт склада и инструмента на телефоне — </b><span id="heroTitleAccent">без 1С и интернета</span></h1>
@@ -412,7 +412,7 @@
           </div>
 
           <div class="lp-persona-card">
-            <img id="personaImg" src="screens/36-2-dashboard-preview.webp" alt="Экран приложения Каптёрка PRO" loading="lazy" decoding="async" width="540" height="1170">
+            <img id="personaImg" src="screens/40-catalog-preview.webp" alt="Готовый каталог на 64 позиции в 8 категориях в приложении Каптёрка PRO" loading="lazy" decoding="async" width="540" height="1170">
             <div>
               <span class="lp-persona-tag" id="personaTag">Профиль № 1 • Гражданский склад / Мастерская / СТО (64 позиции)</span>
               <h3 id="personaHead">Мастерская, СТО, бригада и гражданский склад</h3>
@@ -425,76 +425,8 @@
               <div class="lp-actions" style="margin-bottom:0;">
                 <a class="lp-btn lp-btn-gold" href="https://apps.rustore.ru/app/com.aistudio.kapterka.jmwqve" target="_blank" rel="noopener noreferrer" onclick="trackHeroRuStoreClick('persona')">Установить в RuStore</a>
                 <a class="lp-btn lp-btn-line" href="kapterka-pro.apk" download="kapterka-pro.apk" onclick="trackApkDownload('persona')">Скачать APK (5 МБ)</a>
+                <button type="button" class="lp-btn lp-btn-emerald" id="openAllScreensBtn" onclick="openGallerySlide(0)">Смотреть все 10 экранов приложения</button>
               </div>
-            </div>
-          </div>
-
-          <!-- Compact Real App Screenshots Strip -->
-          <div class="lp-gallery-mini" aria-labelledby="galTitle">
-            <div class="lp-gallery-top">
-              <div>
-                <h3 class="lp-trust-inline-title" id="galTitle" style="margin-bottom:4px;">Реальные экраны интерфейса (тёмная и светлая темы)</h3>
-                <p style="margin:0; color:var(--km); font-size:0.9rem;">Нажмите на любой экран, чтобы рассмотреть детали в полном разрешении.</p>
-              </div>
-              <div class="lp-gnav" aria-label="Переключение скриншотов">
-                <button type="button" id="previewGalleryPrev" onclick="movePreviewGallery(-1)" aria-label="Предыдущий скриншот">‹</button>
-                <span id="previewGalleryCount" aria-live="polite">1 / 10</span>
-                <button type="button" id="previewGalleryNext" onclick="movePreviewGallery(1)" aria-label="Следующий скриншот">›</button>
-              </div>
-            </div>
-            <div class="lp-shots" id="previewGalleryTrack" aria-label="Скриншоты Каптёрка PRO">
-              <button type="button" class="lp-shot active" data-gallery-index="0" onclick="openGallerySlide(0)">
-                <img src="screens/36-2-dashboard-preview.webp" alt="Каптёрка PRO — Главный экран в тёмной теме: склады, остатки и операции" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Главная · Тёмная тема</strong><small>Раздельный баланс и быстрые операции</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="1" onclick="openGallerySlide(1)">
-                <img src="screens/40-military-light-preview.webp" alt="Каптёрка PRO — Главный экран в светлой теме (профиль подразделения)" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Главная · Светлая тема</strong><small>Дневная тема для работы на складе</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="2" onclick="openGallerySlide(2)">
-                <img src="screens/40-splash-preview.webp" alt="Каптёрка PRO — стартовый экран приложения" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Запуск приложения</strong><small>Быстрый старт без рекламы</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="3" onclick="openGallerySlide(3)">
-                <img src="screens/40-profiles-preview.webp" alt="Каптёрка PRO — выбор стартового профиля склада" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>3 профиля складов</strong><small>Гражданский, военный или пустой</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="4" onclick="openGallerySlide(4)">
-                <img src="screens/40-catalog-preview.webp" alt="Каптёрка PRO — каталог на 64 позиции в 8 категориях" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Каталог · 64 поз.</strong><small>8 категорий и быстрый поиск</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="5" onclick="openGallerySlide(5)">
-                <img src="screens/36-4-requests-preview.webp" alt="Каптёрка PRO — заявки между телефонами в реальном времени" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Заявки Live</strong><small>Новая → сборка → собрана → выдана</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="6" onclick="openGallerySlide(6)">
-                <img src="screens/36-5-journal-preview.webp" alt="Каптёрка PRO — журнал операций по дням и периодам" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Журнал</strong><small>История операций по дням и за период</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="7" onclick="openGallerySlide(7)">
-                <img src="screens/36-6-unit-qr-preview.webp" alt="Каптёрка PRO — подключение второго телефона по QR-коду" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>QR-подключение</strong><small>Второй телефон за 5 секунд</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="8" onclick="openGallerySlide(8)">
-                <img src="screens/40-m11-preview.webp" alt="Каптёрка PRO — выгрузка Excel М-11, МБ-7, МБ-8 и Форм № 8 / № 18" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Excel М-11 / Ф-8</strong><small>Готовые печатные бланки А4</small>
-              </button>
-              <button type="button" class="lp-shot" data-gallery-index="9" onclick="openGallerySlide(9)">
-                <img src="screens/36-7-pro-preview.webp" alt="Каптёрка PRO — окно тарифов PRO на 30, 90 и 365 дней" loading="lazy" decoding="async" width="540" height="1170">
-                <strong>Тарифы PRO</strong><small>30 / 90 / 365 дней через ЮKassa</small>
-              </button>
-            </div>
-            <div class="lp-dots" id="previewGalleryDots" aria-label="Выбор скриншота">
-              <button type="button" class="active" aria-label="Скриншот 1" aria-current="true" onclick="movePreviewGalleryTo(0)"></button>
-              <button type="button" aria-label="Скриншот 2" onclick="movePreviewGalleryTo(1)"></button>
-              <button type="button" aria-label="Скриншот 3" onclick="movePreviewGalleryTo(2)"></button>
-              <button type="button" aria-label="Скриншот 4" onclick="movePreviewGalleryTo(3)"></button>
-              <button type="button" aria-label="Скриншот 5" onclick="movePreviewGalleryTo(4)"></button>
-              <button type="button" aria-label="Скриншот 6" onclick="movePreviewGalleryTo(5)"></button>
-              <button type="button" aria-label="Скриншот 7" onclick="movePreviewGalleryTo(6)"></button>
-              <button type="button" aria-label="Скриншот 8" onclick="movePreviewGalleryTo(7)"></button>
-              <button type="button" aria-label="Скриншот 9" onclick="movePreviewGalleryTo(8)"></button>
-              <button type="button" aria-label="Скриншот 10" onclick="movePreviewGalleryTo(9)"></button>
             </div>
           </div>
         </div>
@@ -601,13 +533,6 @@
                   <td class="k3d-col-win"><strong>2-й телефон по QR за 5 сек + звук</strong></td>
                 </tr>
                 <tr>
-                  <th scope="row">Раздельные единицы (шт./л./пар)</th>
-                  <td>Легко ошибиться в суммах</td>
-                  <td>Ручные формулы</td>
-                  <td>Да</td>
-                  <td class="k3d-col-win"><strong>Встроено по умолчанию</strong></td>
-                </tr>
-                <tr>
                   <th scope="row">М-11, МБ-7, МБ-8, Формы 8 и 18</th>
                   <td>Писать от руки заново</td>
                   <td>Собирать шаблоны вручную</td>
@@ -671,32 +596,31 @@
           </div>
 
           <!-- Inline Trust & Legal Verification Strip -->
-          <div class="lp-trust lp-trust-inline" aria-labelledby="trustTitle">
-            <h3 class="lp-trust-inline-title" id="trustTitle">Проверка файла, подпись и официальная оплата</h3>
+          <div class="lp-trust lp-trust-inline" aria-label="Проверка файла и официальная оплата">
             <div class="lp-seals">
               <a class="lp-seal" href="security.html">
-                <span class="lp-seal-badge">Проверка файла</span>
+                <span class="lp-seal-badge">Проверка APK</span>
                 <strong>Подпись и SHA-256</strong>
-                <small>Открытая контрольная сумма APK</small>
+                <small>Открытая сумма</small>
               </a>
               <a class="lp-seal" href="updates.html">
-                <span class="lp-seal-badge">Актуальная сборка</span>
+                <span class="lp-seal-badge">Сборка <span data-release-code>40</span></span>
                 <strong>Версия <span data-release-version>4.0.0</span></strong>
-                <small>build <span data-release-code>40</span> · история релизов</small>
+                <small>История релизов</small>
               </a>
               <a class="lp-seal" href="terms.html">
                 <span class="lp-seal-badge">Самозанятый · НПД</span>
                 <strong>Оферта и ЮKassa</strong>
-                <small>СБП · МИР · SberPay · ИНН 250104230398</small>
+                <small>СБП · МИР · SberPay</small>
               </a>
               <a class="lp-seal" href="privacy.html">
-                <span class="lp-seal-badge">152-ФЗ · Без Google</span>
-                <strong>Конфиденциальность</strong>
-                <small>Локальная база Room · без рекламы</small>
+                <span class="lp-seal-badge">152-ФЗ · Офлайн</span>
+                <strong>Приватность</strong>
+                <small>Room · без Google</small>
               </a>
             </div>
             <div class="lp-npd-note">
-              <strong>Оплата (самозанятый НПД):</strong> платежи принимаются через ЮKassa (СБП, МИР, SberPay, магазин №1450722), правообладатель — самозанятый (НПД, ИНН 250104230398, ФЗ № 422-ФЗ). Ключ приходит на Email автоматически; чек «Мой налог» предоставляется по условиям <a href="terms.html">публичной оферты</a>.
+              <strong>Оплата ЮKassa (магазин №1450722):</strong> СБП, МИР, SberPay · самозанятый НПД (ИНН 250104230398, ФЗ № 422-ФЗ). Ключ на Email автоматически, чек «Мой налог» по <a href="terms.html">публичной оферте</a>.
             </div>
           </div>
         </div>
@@ -708,7 +632,7 @@
           <div class="lp-eyebrow">Частые вопросы</div>
           <h2 class="lp-h2" id="faqTitle">5 главных ответов перед установкой</h2>
           <div class="lp-faq-list">
-            <details open>
+            <details>
               <summary>Нужен ли постоянный интернет или Google-аккаунт?</summary>
               <p>Нет. Основной учёт работает локально на телефоне в базе Room/SQLite без сети и не зависит от Google-сервисов (стабильно работает на Huawei, Honor и Android 7+). Для синхронизации и лицензии используется только Email.</p>
             </details>
@@ -735,15 +659,14 @@
       <!-- 7. ТИЗЕР КОНСТРУКТОРА БЛАНКОВ + ПОЛЕЗНЫЕ МАТЕРИАЛЫ + ФИНАЛЬНЫЙ CTA -->
       <section class="lp-section lp-guides" id="guides" aria-labelledby="guides-title">
         <div class="lp-wrap">
-          <!-- Compact Teaser to Online XLSX Blank Builders on SEO Pages -->
           <div class="lp-builder-teaser" id="blank-builder">
             <div class="lp-eyebrow">Бесплатно в браузере · Без регистрации</div>
-            <h2 class="lp-h2" id="guides-title" style="font-size:clamp(1.35rem,3.4vw,1.85rem); margin-bottom:6px;">Нужен срочный бланк Excel (.xlsx) прямо сейчас?</h2>
-            <p>Откройте бесплатный онлайн-конструктор нужной формы — внесите до 15 строк и скачайте готовый файл <code>.xlsx</code> для печати на А4 без отправки данных на сервер:</p>
+            <h2 class="lp-h2" id="guides-title" style="font-size:clamp(1.25rem,3vw,1.65rem); margin-bottom:4px;">Нужен срочный бланк Excel (.xlsx) прямо сейчас?</h2>
+            <p>Заполните до 15 строк и скачайте готовый файл <code>.xlsx</code> для печати на А4 без отправки на сервер:</p>
             <ul class="lp-guide-list">
-              <li><a href="nakladnaya-m-11-na-telefone.html#blank-builder"><span><strong>Конструктор М-11 (ОКУД 0315006)</strong><small>Требование-накладная на перемещение материалов между складами и цехами.</small></span><b>→</b></a></li>
-              <li><a href="uchet-specodezhdy-i-siz-android.html#blank-builder"><span><strong>Конструктор МБ-7 (ОКУД 0320003)</strong><small>Ведомость выдачи спецодежды, СИЗ и инструмента на руки с графой подписи.</small></span><b>→</b></a></li>
-              <li><a href="forma-8-razdatochnaya-vedomost.html#blank-builder"><span><strong>Конструктор Формы № 8 (ОКУД 6002203)</strong><small>Раздаточная (сдаточная) ведомость материальных ценностей по Приказу № 139.</small></span><b>→</b></a></li>
+              <li><a href="nakladnaya-m-11-na-telefone.html#blank-builder"><span><strong>Накладная М-11</strong><small>Перемещение ТМЦ (ОКУД 0315006)</small></span><b>→</b></a></li>
+              <li><a href="uchet-specodezhdy-i-siz-android.html#blank-builder"><span><strong>Ведомость МБ-7</strong><small>Выдача СИЗ и инструмента на руки</small></span><b>→</b></a></li>
+              <li><a href="forma-8-razdatochnaya-vedomost.html#blank-builder"><span><strong>Форма № 8</strong><small>Раздаточная ведомость (ОКУД 6002203)</small></span><b>→</b></a></li>
             </ul>
           </div>
 
@@ -751,19 +674,12 @@
             <span>По задачам:</span>
             <a href="skladskoy-uchet-android.html">Складской учёт</a>
             <a href="prihod-rashod-sklad-android.html">Приход и расход</a>
-            <a href="inventarizaciya-na-android.html">Инвентаризация и калькулятор</a>
-            <a href="uchet-instrumenta-android.html">Учёт инструмента + бланки</a>
+            <a href="inventarizaciya-na-android.html">Инвентаризация</a>
+            <a href="uchet-instrumenta-android.html">Инструмент</a>
             <a href="uchet-zapchastey-v-avtoservise-android.html">Автосервис и СТО</a>
-            <a href="uchet-tmc-android.html">ТМЦ и расходники</a>
             <a href="sklad-bez-1c-na-telefone.html">Склад без 1С</a>
-            <a href="programma-dlya-starshiny-roty.html">Для старшины</a>
-            <a href="videos/">Видеоролики</a>
+            <a href="videos/">Видео</a>
             <a href="guides.html">Все материалы →</a>
-          </div>
-          <div class="lp-resources" aria-label="Информация о продукте">
-            <a href="rukovodstvo-polzovatelya.html"><span><strong>Руководство 4.0</strong><small>Все функции, профили и QR-связь</small></span><b>→</b></a>
-            <a href="security.html"><span><strong>Безопасность и SHA-256</strong><small>Проверка APK и хранение данных</small></span><b>→</b></a>
-            <a href="help.html"><span><strong>Центр помощи</strong><small>Установка, лицензия, поддержка</small></span><b>→</b></a>
           </div>
         </div>
       </section>
@@ -772,20 +688,14 @@
       <section class="lp-section lp-final" id="how-to-start" aria-labelledby="finalTitle">
         <div class="lp-wrap">
           <div class="lp-final-box">
-            <div class="lp-eyebrow">Старт за 1 минуту</div>
             <h2 id="finalTitle">Наведите порядок на складе прямо с телефона</h2>
-            <p>3 дня полного доступа бесплатно, далее базовый режим офлайн остаётся бесплатным навсегда. Без рекламы, без 1С и без привязки карты.</p>
-            <ol class="lp-steps-compact">
-              <li><b>1</b><div><strong>Установите приложение</strong><small>Из RuStore или официальный APK (5 МБ)</small></div></li>
-              <li><b>2</b><div><strong>Выберите профиль</strong><small>Мастерская (64 поз.), Подразделение или Пустой</small></div></li>
-              <li><b>3</b><div><strong>Ведите учёт и Excel</strong><small>Приход, выдача, возврат и бланки А4 за 1 сек</small></div></li>
-            </ol>
+            <p>3 дня полного доступа бесплатно, далее базовый режим офлайн остаётся бесплатным навсегда — без рекламы и привязки карты.</p>
             <div class="lp-actions">
               <a class="lp-btn lp-btn-gold" href="https://apps.rustore.ru/app/com.aistudio.kapterka.jmwqve" target="_blank" rel="noopener noreferrer" onclick="trackHeroRuStoreClick('final_cta')">Установить в RuStore</a>
               <a class="lp-btn lp-btn-line" href="kapterka-pro.apk" download="kapterka-pro.apk" onclick="trackApkDownload('neo_bottom')">Скачать APK (5 МБ)</a>
             </div>
             <a class="lp-tg" href="https://t.me/kapterka_pro" target="_blank" rel="noopener noreferrer">
-              <span><strong>Канал обновлений в Telegram — @kapterka_pro</strong><small>Новые релизы, разборы учёта, бесплатные шаблоны Excel и прямая связь с разработчиком.</small></span><b>Подписаться</b>
+              <span><strong>Telegram-канал @kapterka_pro</strong><small>Обновления, бесплатные шаблоны Excel и связь с разработчиком.</small></span><b>Подписаться</b>
             </a>
           </div>
         </div>
@@ -1294,15 +1204,9 @@
           <button type="button" onclick="switchMainTab('tabCabinet')">Личный кабинет</button>
           <button type="button" onclick="switchMainTab('tabPayment')">Тариф PRO</button>
           <a href="guides.html">Материалы</a>
-          <a href="videos/">Видео</a>
-          <a href="skladskoy-uchet-android.html">Складской учёт</a>
-          <a href="uchet-imushchestva-offline.html">Офлайн-учёт</a>
-          <a href="uchet-ostatkov-na-telefone.html">Учёт остатков</a>
+          <a href="rukovodstvo-polzovatelya.html">Руководство</a>
           <a href="security.html">Безопасность</a>
           <a href="updates.html">Обновления</a>
-          <a href="rukovodstvo-polzovatelya.html">Руководство</a>
-          <a href="kak-nachat-rabotu-kapterka-pro.html">Как начать</a>
-          <a href="rezervnaya-kopiya-kapterka-pro.html">Как сохранить данные</a>
           <a href="help.html">Помощь</a>
           <a href="privacy.html">Конфиденциальность</a>
           <a href="terms.html">Оферта</a>
@@ -1491,8 +1395,8 @@
     </button>
   </nav>
 
-  <script src="app.js?v=20261205" defer></script>
-  <script src="site36.js?v=20261205" defer></script>
+  <script src="app.js?v=20261205b" defer></script>
+  <script src="site36.js?v=20261205b" defer></script>
   <script src="growth-tools.js?v=20261205" defer></script>
   <script src="auth-config.js?v=3.4.9.31a" defer></script>
   <script src="auth-v2.js?v=20261205" defer></script>
