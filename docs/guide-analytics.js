@@ -13,7 +13,7 @@
     url: location.href,
     accurateTrackBounce: true,
     trackLinks: !document.getElementById('reconcile-form'),
-    webvisor: false
+    webvisor: !document.getElementById('reconcile-form')
   });
 
   const start = (function scheduleAnalyticsLoad(){
@@ -60,8 +60,8 @@
     interactionTypes.forEach(type =>
       window.addEventListener(type, start, { once:true, passive:true, capture:true })
     );
-    // Очереди сохраняют ранние события; очень короткий визит до загрузки SDK может не учитываться.
-    function startSoon() { if (!started) delayTimer = window.setTimeout(start, 5000); }
+    // Очереди сохраняют ранние события; загрузка после load через 1,5 с или по первому взаимодействию.
+    function startSoon() { if (!started) delayTimer = window.setTimeout(start, 1500); }
     if (document.readyState === 'complete') startSoon();
     else window.addEventListener('load', startSoon, { once:true });
     return start;
@@ -102,7 +102,7 @@
   // В событиях инструментов только имя события и фиксированный путь страницы.
   // Ни названий, ни единиц, ни количеств, ни содержимого CSV.
   window.trackPublicTool = function(name) {
-    if (!['template_download','calculator_use','calculator_export','rustore_open','apk_download','share_menu_requested'].includes(name)) return;
+    if (!['template_download','calculator_use','calculator_export','rustore_open','apk_download','share_menu_requested','blank_builder_download'].includes(name)) return;
     try { gtag('event', name, {page_path: location.pathname}); } catch (_) {}
     try { ym(112255061, 'reachGoal', name, {page_path: location.pathname}); } catch (_) {}
     start();

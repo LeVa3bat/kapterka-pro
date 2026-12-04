@@ -21,7 +21,15 @@ const evidence = process.env.QA_OUTPUT || 'growth/qa';
         await page.evaluate(id=>window.switchMainTab(id),tab);
         await page.locator('#'+tab+'.active').waitFor({state:'visible'});
       }
-      await page.getByRole('button',{name:'Открыть в RuStore',exact:true}).first().click();
+      const heroRuStore = page.locator('#heroRuStoreBtn');
+      assert.equal(await heroRuStore.getAttribute('href'), 'https://apps.rustore.ru/app/com.aistudio.kapterka.jmwqve');
+      assert.equal(await heroRuStore.getAttribute('target'), '_blank');
+      assert.match(await heroRuStore.getAttribute('rel') || '', /noopener/);
+      await page.locator('[data-audience-mode="mil"]').click();
+      assert.match(await page.locator('#heroLead').innerText(), /Форма № 8/);
+      await page.locator('[data-audience-mode="civil"]').click();
+      assert.match(await page.locator('#heroLead').innerText(), /М-11/);
+      await page.evaluate(()=>window.openModal('modalRuStore'));
       await page.locator('#modalRuStore').waitFor({state:'visible'});
       await page.evaluate(()=>window.closeModal('modalRuStore'));
       await page.goto(base+'/inventarizaciya-na-android.html#reconcile');

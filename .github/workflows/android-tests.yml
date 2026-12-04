@@ -76,7 +76,18 @@ jobs:
       - name: Run debug unit tests
         id: unit_tests
         continue-on-error: true
-        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+        shell: bash
+        run: |
+          # Robolectric fetches Android jars itself, outside Gradle's repositories.
+          # Use Maven Central's canonical endpoint to avoid repo1 HTTP 429 failures.
+          cat > "$RUNNER_TEMP/robolectric-central.init.gradle" <<'GRADLE'
+          allprojects {
+            tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+              systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+            }
+          }
+          GRADLE
+          gradle --init-script "$RUNNER_TEMP/robolectric-central.init.gradle" :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Report failed unit tests
         if: always()

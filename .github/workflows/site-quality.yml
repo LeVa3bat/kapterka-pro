@@ -49,7 +49,17 @@ jobs:
       - run: node .github/scripts/build-site-css.mjs --check
       - run: node tools/growth/prepare-site-videos.mjs --check
       - name: Start local candidate preview
-        run: node tools/growth/serve.mjs &
+        shell: bash
+        run: |
+          node tools/growth/serve.mjs &
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:4173/ >/dev/null; then
+              exit 0
+            fi
+            sleep 0.5
+          done
+          echo "Preview server did not become ready in time" >&2
+          exit 1
 
       - name: Detect Chrome
         shell: bash
@@ -60,15 +70,43 @@ jobs:
           "$CHROME_BIN" --version
 
       - name: Lighthouse mobile
-        run: >
-          npx --yes lighthouse@12
-          http://127.0.0.1:4173/
-          --quiet
-          --chrome-path="$CHROME_BIN"
-          --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage"
-          --output=json
-          --output-path=lh-mobile.json
-          --save-assets
+        shell: bash
+        run: |
+          for i in 1 2 3; do
+            npx --yes lighthouse@12 \
+              http://127.0.0.1:4173/ \
+              --quiet \
+              --chrome-path="$CHROME_BIN" \
+              --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+              --output=json \
+              --output-path="lh-mobile-run${i}.json" \
+              --save-assets
+          done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const runs = [1, 2, 3].map((i) => {
+            const jsonPath = `lh-mobile-run${i}.json`;
+            const report = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+            const tbt = report.audits?.['total-blocking-time']?.numericValue ?? Infinity;
+            const lcp = report.audits?.['largest-contentful-paint']?.numericValue ?? Infinity;
+            const perf = Math.round((report.categories?.performance?.score ?? 0) * 100);
+            const bench = report.environment?.benchmarkIndex ?? null;
+            console.log(`Mobile run ${i}: perf=${perf}, TBT=${Math.round(tbt)}ms, LCP=${Math.round(lcp)}ms, benchmarkIndex=${bench}`);
+            return { i, jsonPath, tbt };
+          });
+          runs.sort((a, b) => a.tbt - b.tbt);
+          const median = runs[1];
+          console.log(`Selected median Mobile run ${median.i} (TBT=${Math.round(median.tbt)}ms)`);
+          fs.copyFileSync(median.jsonPath, 'lh-mobile.json');
+          const base = median.jsonPath.replace(/\.json$/, '');
+          if (fs.existsSync(`${base}-0.trace.json`)) fs.copyFileSync(`${base}-0.trace.json`, 'lh-mobile-0.trace.json');
+          if (fs.existsSync(`${base}-0.devtoolslog.json`)) fs.copyFileSync(`${base}-0.devtoolslog.json`, 'lh-mobile-0.devtoolslog.json');
+          for (const i of [1, 2, 3]) {
+            for (const suffix of ['.json', '-0.trace.json', '-0.devtoolslog.json']) {
+              fs.rmSync(`lh-mobile-run${i}${suffix}`, { force: true });
+            }
+          }
+          JS
 
       - name: Lighthouse desktop
         run: >

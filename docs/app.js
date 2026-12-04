@@ -240,6 +240,7 @@ function updateAuthUI() {
   const sessionChip = document.getElementById('sessionNewsletterChip');
 
   if (user) {
+    document.body.classList.add('is-logged-in');
     if (authContainer) authContainer.style.display = 'none';
     if (cabinetContent) cabinetContent.style.display = 'block';
     if (navCallsign) navCallsign.textContent = user.callsign;
@@ -251,9 +252,10 @@ function updateAuthUI() {
         : 'Рассылка отключена';
     }
   } else {
+    document.body.classList.remove('is-logged-in');
     if (authContainer) authContainer.style.display = 'block';
     if (cabinetContent) cabinetContent.style.display = 'none';
-    if (navCallsign) navCallsign.textContent = 'Войти / Регистрация';
+    if (navCallsign) navCallsign.textContent = 'Войти';
   }
 }
 
@@ -277,6 +279,8 @@ function switchMainTab(tabId) {
     targetTab.classList.add('active');
     targetTab.setAttribute('aria-hidden', 'false');
   }
+  document.body.classList.toggle('is-overview-tab', tabId === 'tabOverview');
+  if (typeof syncMobileStickyInstall === 'function') syncMobileStickyInstall();
 
   // Update navbar button highlight
   const btnMap = {
@@ -341,6 +345,7 @@ function switchMainTab(tabId) {
   }
 
   if (tabId === 'tabPayment') {
+    if (typeof trackSiteAction === 'function') trackSiteAction('open_pro_tab', { source: 'tab' });
     if (!window.__kapterkaProViewTracked) {
       window.__kapterkaProViewTracked = true;
       if (typeof trackSiteAction === 'function') trackSiteAction('pro_view', { source: 'tab' });
@@ -401,7 +406,7 @@ function loadCabinetProfile() {
   if (emailInput) emailInput.value = email;
   if (phoneInput) phoneInput.value = phone;
   if (activeKeyDisp) activeKeyDisp.textContent = activeKey || '—';
-  if (navCallsignDisplay) navCallsignDisplay.textContent = callsign || 'Личный кабинет';
+  if (navCallsignDisplay) navCallsignDisplay.textContent = callsign || 'Войти';
   if (payCallsignInput && callsign) payCallsignInput.value = callsign;
   if (payEmailInput && email) payEmailInput.value = email;
 
@@ -1462,6 +1467,7 @@ document.addEventListener('DOMContentLoaded', () => {
   installSiteFunnelTracking();
   loadReleaseManifest();
   installPreviewGallery();
+  installMobileStickyInstallObserver();
   installProfessionalReveal();
 
   // Check user session state and setup auth UI
@@ -1576,6 +1582,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const fromHash = (window.location.hash || '').replace('#','');
   if (allowedTabs.has(fromHash)) {
     switchMainTab(fromHash);
+  } else {
+    document.body.classList.add('is-overview-tab');
   }
 });
 
@@ -1718,6 +1726,30 @@ async function loadReleaseManifest() {
   } catch (_) {}
 }
 
+function syncMobileStickyInstall() {
+  const heroBtn = document.getElementById('heroRuStoreBtn');
+  if (!heroBtn || !document.body.classList.contains('is-overview-tab')) {
+    document.body.classList.remove('has-scrolled-past-hero');
+    return;
+  }
+  const rect = heroBtn.getBoundingClientRect();
+  document.body.classList.toggle('has-scrolled-past-hero', rect.bottom <= 60);
+}
+
+function installMobileStickyInstallObserver() {
+  const heroBtn = document.getElementById('heroRuStoreBtn');
+  if (!heroBtn) return;
+  syncMobileStickyInstall();
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(() => {
+      syncMobileStickyInstall();
+    }, { rootMargin: '-60px 0px 0px 0px', threshold: 0 });
+    io.observe(heroBtn);
+  }
+  window.addEventListener('scroll', syncMobileStickyInstall, { passive: true });
+  window.addEventListener('resize', syncMobileStickyInstall, { passive: true });
+}
+
 function installProfessionalReveal() {
   if (!('IntersectionObserver' in window) || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
   const sections = Array.from(document.querySelectorAll('.neo-home > section')).slice(1);
@@ -1799,6 +1831,20 @@ function trackSiteAction(eventName, params = {}) {
       window.gtag('event', eventName, safeParams);
     } catch (_) {}
   }
+  if (typeof window.__kapterkaStartAnalytics === 'function') {
+    try { window.__kapterkaStartAnalytics(); } catch (_) {}
+  }
+}
+
+function trackHeroRuStoreClick(source) {
+  const placement = String(source || 'hero').slice(0, 40);
+  trackSiteAction('click_rustore_hero', { source: placement });
+}
+
+function trackHeroApkClick(source) {
+  const placement = String(source || 'hero').slice(0, 40);
+  trackSiteAction('click_apk_hero', { source: placement });
+  trackApkDownload(placement);
 }
 
 function trackApkDownload(source) {

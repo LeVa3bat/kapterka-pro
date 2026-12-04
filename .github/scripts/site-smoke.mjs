@@ -243,9 +243,24 @@ const missingHandlers = [...new Set(inlineCalls.filter((name) => !definedFunctio
 if (missingHandlers.length) fail(`inline handlers reference missing functions: ${missingHandlers.join(', ')}`);
 else ok('inline handlers have matching functions');
 
-if (index.includes('webvisor:true')) fail('Webvisor must remain disabled on auth/payment pages');
+const maskedMarkers = [
+  'id="tabCabinet" class="app-view-tab ym-hide-content"',
+  'id="tabPayment" class="app-view-tab ym-hide-content"',
+  'id="tabSync" class="app-view-tab ym-hide-content"',
+  'id="regEmail" class="form-input ym-hide-content"',
+  'id="loginEmail" class="form-input ym-hide-content"',
+  'id="payEmailInput" class="form-input ym-hide-content"',
+  'class="v2-license-key ym-hide-content" id="cabActiveKeyDisp"',
+  'id="cabUnitKeyInput" class="form-input mono ym-hide-content"',
+  'class="live-key-result ym-hide-content" id="liveGeneratedKeyDisplay"',
+  'id="contactForm" class="v3-contact-form ym-hide-content"'
+];
+const missingMasks = maskedMarkers.filter((marker) => !index.includes(marker));
+if (missingMasks.length) fail(`sensitive auth/payment/key elements must carry ym-hide-content: ${missingMasks.join(', ')}`);
+const privacyHtml = read('docs/privacy.html');
+if (!privacyHtml.includes('ym-hide-content')) fail('privacy.html must disclose ym-hide-content masking for Webvisor');
 if (!index.includes("ym(112255061, 'init'")) fail('current Yandex Metrika counter is missing');
-else ok('analytics configuration matches current privacy settings');
+else ok('analytics configuration and ym-hide-content masking match current privacy settings');
 
 const docsFiles = fs.readdirSync(path.join(root, 'docs'));
 const staleArtifacts = docsFiles.filter((name) => /\.(patch|diff)$/i.test(name) || /-v3\.4\.[0-8].*\.apk$/i.test(name));
@@ -326,7 +341,7 @@ const missingSitemapUrls = requiredSitemapUrls.filter(url => !sitemap.includes('
 if (missingSitemapUrls.length) fail('sitemap is missing URLs: ' + missingSitemapUrls.join(', '));
 else ok('sitemap contains all public indexable pages');
 
-if (!index.includes('lp-trust') || !index.includes('lp-resources') || !index.includes('href="security.html"') || !index.includes('href="updates.html"')) {
+if (!index.includes('lp-trust') || !index.includes('href="security.html"') || !index.includes('href="updates.html"')) {
   fail('professional trust/security/update surfaces are missing from homepage');
 }
 const securityPage = read('docs/security.html');
@@ -357,7 +372,11 @@ for (const [name, source] of [['index', index], ['security', securityPage], ['up
   if (!source.includes(releaseManifest.versionName)) fail(`${name} page does not show current release version`);
 }
 
-if (!index.includes('id="previewGalleryTrack"') || !index.includes('id="previewGalleryDots"') || !index.includes('id="modalScreenshotCounter"')) fail('professional screenshot gallery controls are missing');
+if (!index.includes('id="openAllScreensBtn"') || !index.includes('openGallerySlide(') || !index.includes('id="modalScreenshotCounter"')) fail('professional screenshot gallery controls are missing');
+const galleryShots = [...app.matchAll(/src:\s*'(screens\/[^']+)'/g)].map(m => m[1]);
+if (galleryShots.length < 10 || galleryShots.some(rel => !fs.existsSync(path.join(root, 'docs', rel)))) {
+  fail('SCREENSHOT_GALLERY assets are incomplete or missing on disk');
+}
 if (!app.includes('SCREENSHOT_GALLERY') || !app.includes('openGallerySlide') || !app.includes('shiftGallerySlide') || !app.includes('installPreviewGallery')) fail('screenshot gallery logic is incomplete');
 if (!app.includes('loadReleaseManifest') || !index.includes('data-release-version') || !index.includes('data-release-code')) fail('release manifest is not wired to visible site metadata');
 if (!app.includes("trackSiteAction('pro_view'") || !app.includes("trackSiteAction('scroll_depth'") || !app.includes("support_center_open")) fail('site funnel analytics coverage is incomplete');
@@ -401,7 +420,7 @@ if (!app.includes('installProfessionalReveal')) fail('safe professional reveal i
 else ok('accessibility and release automation guards are present');
 
 if (index.includes('<script async src="https://www.googletagmanager.com/gtag/js')) fail('Google Analytics returned to render-time loading');
-if (!index.includes('scheduleAnalyticsLoad') || !index.includes('requestIdleCallback') || !index.includes("setTimeout(start, 5000)") || !index.includes("addEventListener('load', startSoon")) fail('deferred idle analytics loader is missing');
+if (!index.includes('scheduleAnalyticsLoad') || !index.includes('requestIdleCallback') || !index.includes("setTimeout(start, 1500)") || !index.includes("addEventListener('load', startSoon")) fail('deferred idle analytics loader is missing');
 if (!index.includes("gtag('config', 'G-RYV6TP63D3')") || !index.includes("ym(112255061, 'init'")) fail('analytics queues/IDs are missing');
 if (/aria-label="Открыть экран (Главная|Каталог)"/.test(index)) fail('gallery aria-label overrides visible text');
 else ok('analytics is queued and deferred for initial-render performance');
@@ -450,7 +469,7 @@ if (!index.includes('href="guides.html">Материалы</a>')) fail('homepage
 else ok('SEO growth pages are indexed and internally linked');
 
 const guideAnalytics = read('docs/guide-analytics.js');
-if (!guideAnalytics.includes("webvisor: false") || !guideAnalytics.includes("guide_action")) fail('guide analytics privacy/config guard is missing');
+if (!guideAnalytics.includes("webvisor: !document.getElementById('reconcile-form')") || !guideAnalytics.includes("guide_action") || !guideAnalytics.includes("blank_builder_download")) fail('guide analytics privacy/config guard is missing');
 if (/(email|callsign|licenseKey|unitKey|paymentId)\s*:/i.test(guideAnalytics)) fail('guide analytics must not send personal/sensitive fields');
 let guideAnalyticsMissing = false;
 for (const file of seoGrowthPages) {

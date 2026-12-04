@@ -78,7 +78,7 @@ for (const [name, code] of bootstraps) {
     b.advance(10000);
     assert.equal(b.scripts.length, 0, 'no vendor may load before page load');
     b.dispatch('load');
-    b.advance(4999);
+    b.advance(1499);
     assert.equal(b.idleTasks.length, 0);
     b.advance(1);
     assert.equal(b.scripts.length, 0, 'timer schedules idle work rather than loading inline');
@@ -121,7 +121,7 @@ for (const [name, code] of bootstraps) {
 
   test(`${name}: browsers without idle API still start both existing counters`, () => {
     const b = browser(code, { idle: false, readyState: 'complete' });
-    b.advance(5000);
+    b.advance(1500);
     assert.equal(b.scripts.length, 1);
     b.scripts[0].onerror();
     b.advance(1500);
