@@ -74,6 +74,21 @@ class YooKassaPaymentService(private val context: Context) {
     companion object {
         const val DIRECT_PAYMENT_URL = "https://yookassa.ru/my/i/apiQMG65ZHIE/l"
         private const val DEFAULT_PRICE_RUBLES = 490
+
+        internal fun isSafePaymentConfirmationUrl(rawUrl: String): Boolean {
+            val trimmed = rawUrl.trim()
+            if (!trimmed.startsWith("https://")) return false
+            return try {
+                val parsed = URL(trimmed)
+                val host = parsed.host.lowercase()
+                parsed.protocol.equals("https", ignoreCase = true) && (
+                    host == "yookassa.ru" || host.endsWith(".yookassa.ru") ||
+                        host == "yoomoney.ru" || host.endsWith(".yoomoney.ru")
+                    )
+            } catch (_: Exception) {
+                false
+            }
+        }
     }
 
     private fun backendBaseUrl(): String =
@@ -138,7 +153,7 @@ class YooKassaPaymentService(private val context: Context) {
             val paymentId = response.optString("payment_id")
             val confirmationUrl = response.optString("confirmation_url")
 
-            if (ok && paymentId.isNotBlank() && confirmationUrl.startsWith("https://")) {
+            if (ok && paymentId.isNotBlank() && isSafePaymentConfirmationUrl(confirmationUrl)) {
                 PaymentInitResult(
                     success = true,
                     paymentId = paymentId,
@@ -163,11 +178,11 @@ class YooKassaPaymentService(private val context: Context) {
 
     fun openPaymentUrl(confirmationUrl: String): Boolean {
         return try {
-            val uri = Uri.parse(confirmationUrl)
-            if (uri.scheme != "https") {
-                Log.e(tag, "Blocked non-HTTPS payment URL")
+            if (!isSafePaymentConfirmationUrl(confirmationUrl)) {
+                Log.e(tag, "Blocked untrusted payment URL")
                 return false
             }
+            val uri = Uri.parse(confirmationUrl.trim())
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, uri).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK

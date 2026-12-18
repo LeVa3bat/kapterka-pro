@@ -73,4 +73,40 @@ class BackupTest {
         assertEquals(snapshot.operations, dao.getAllOperations().first())
         assertEquals(snapshot.requisitions, dao.getAllRequisitions().first())
     }
+
+    @Test
+    fun cloudBackupChecksUnitAccessBeforeUploadAndRestore() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dao = KapterkaDatabase.getDatabase(context, kotlinx.coroutines.GlobalScope).kapterkaDao()
+        dao.saveUserProfile(
+            com.example.data.model.UserProfile(
+                callsign = "Тест",
+                unitName = "Склад",
+                unitKey = "kapt_0123456789abcdef0123",
+                email = "test@example.com",
+                isLoggedIn = true
+            )
+        )
+        val checkedKeys = mutableListOf<String>()
+        val manager = com.example.data.backup.BackupManager(context, dao) { key ->
+            checkedKeys.add(key)
+            throw IllegalStateException("ACCESS_DENIED_TEST")
+        }
+        val up = manager.uploadToCloud()
+        val down = manager.restoreFromCloud()
+        assertTrue(up.isFailure)
+        assertTrue(up.exceptionOrNull()?.message?.contains("ACCESS_DENIED_TEST") == true)
+        assertTrue(down.isFailure)
+        assertTrue(down.exceptionOrNull()?.message?.contains("ACCESS_DENIED_TEST") == true)
+        assertEquals(listOf("kapt_0123456789abcdef0123", "kapt_0123456789abcdef0123"), checkedKeys)
+    }
+
+    @Test
+    fun emailVerificationMapsIdentityMismatchWithoutSkip() {
+        val svc = com.example.data.auth.EmailVerificationService()
+        val res = svc.mapError(org.json.JSONObject().put("error", "FIGHTER_IDENTITY_MISMATCH"))
+        assertTrue(!res.success)
+        assertTrue(!res.canSkip)
+        assertTrue(res.message.contains("привязан"))
+    }
 }

@@ -1117,8 +1117,10 @@ async function processYooKassaPayment() {
     localStorage.setItem('kapterka_pending_payment_id', request.paymentId);
     localStorage.setItem('kapterka_pending_callsign', callsign);
     localStorage.setItem('kapterka_pending_email', email);
-    localStorage.setItem(STORAGE_USER_CALLSIGN, callsign);
-    localStorage.setItem(STORAGE_USER_EMAIL, email);
+    if (!getActiveUserSession()) {
+      localStorage.setItem(STORAGE_USER_CALLSIGN, callsign);
+      localStorage.setItem(STORAGE_USER_EMAIL, email);
+    }
     showPendingPayment();
     setPaymentStatus('ОЖИДАНИЕ ОПЛАТЫ', 'Завершите оплату в ЮKassa. Ключ появится здесь после подтверждения платежа.');
     paymentPollAttempts = 0;

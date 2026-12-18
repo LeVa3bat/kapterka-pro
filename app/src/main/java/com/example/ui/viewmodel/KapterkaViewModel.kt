@@ -339,7 +339,10 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
         val database = KapterkaDatabase.getDatabase(application, viewModelScope)
         val syncManager = com.example.data.sync.FirebaseSyncManager(application, database.kapterkaDao(), viewModelScope)
         repository = KapterkaRepository(database.kapterkaDao(), syncManager)
-        backupManager = com.example.data.backup.BackupManager(application, database.kapterkaDao())
+        backupManager = com.example.data.backup.BackupManager(
+            application,
+            database.kapterkaDao()
+        ) { key -> syncManager.ensureCloudMembershipForBackup(key) }
 
         repository.syncEvents?.let { eventsFlow ->
             viewModelScope.launch {
@@ -912,7 +915,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 email = updatedProfile.email,
                 licenseKey = curLicense.licenseKey.ifEmpty { curLicense.lastSavedKey },
                 isProActive = curLicense.isProActive,
-                expiresAt = System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L),
+                expiresAt = if (curLicense.isProActive) System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L) else 0L,
                 role = "Старшина подразделения",
                 onServerRegisteredAt = { regAt -> licenseManager.syncServerDemoStartTime(regAt) }
             )
@@ -968,7 +971,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 email = updated.email,
                 licenseKey = curLicense.licenseKey.ifEmpty { curLicense.lastSavedKey },
                 isProActive = curLicense.isProActive,
-                expiresAt = System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L),
+                expiresAt = if (curLicense.isProActive) System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L) else 0L,
                 role = "Старшина подразделения"
             )
             
@@ -1010,7 +1013,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 email = safeProfile.email,
                 licenseKey = curLicense.licenseKey.ifEmpty { curLicense.lastSavedKey },
                 isProActive = curLicense.isProActive,
-                expiresAt = System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L),
+                expiresAt = if (curLicense.isProActive) System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L) else 0L,
                 onServerRegisteredAt = { regAt -> licenseManager.syncServerDemoStartTime(regAt) }
             )
             _toastEvent.emit("Настройки профиля сохранены")
@@ -1236,7 +1239,32 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
     val issuedPaymentKey: StateFlow<String?> = _issuedPaymentKey.asStateFlow()
 
     init {
+        _paymentAwaitingConfirmation.value = hasPendingUnactivatedPayment()
         startPaymentPolling()
+    }
+
+    private fun hasPendingUnactivatedPayment(): Boolean =
+        lastPaymentId.isNotBlank() &&
+            prefs.getString("last_activated_yookassa_payment_id", "") != lastPaymentId
+
+    private fun clearPendingPaymentMetadata() {
+        prefs.edit()
+            .remove("last_yookassa_confirmation_url")
+            .remove("last_yookassa_plan_days")
+            .remove("last_yookassa_email")
+            .apply()
+    }
+
+    private fun clearPendingPaymentCompletely() {
+        paymentPollingJob?.cancel()
+        lastPaymentId = ""
+        _paymentAwaitingConfirmation.value = false
+        prefs.edit()
+            .remove("last_yookassa_payment_id")
+            .remove("last_yookassa_confirmation_url")
+            .remove("last_yookassa_plan_days")
+            .remove("last_yookassa_email")
+            .apply()
     }
 
     private fun startPaymentPolling() {
@@ -1256,8 +1284,15 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
 
     fun clearIssuedPaymentKey() {
         _issuedPaymentKey.value = null
+        _paymentAwaitingConfirmation.value = hasPendingUnactivatedPayment()
+        _paymentCreatingInProgress.value = false
+    }
+
+    fun resetPendingPaymentSelection() {
+        _issuedPaymentKey.value = null
         _paymentAwaitingConfirmation.value = false
         _paymentCreatingInProgress.value = false
+        clearPendingPaymentMetadata()
     }
 
     fun startYooKassaPayment(planDays: Int = 30, customEmail: String? = null) {
@@ -1272,7 +1307,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                     ?: profile?.email?.trim()?.lowercase().orEmpty()
 
                 if (candidateEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(candidateEmail).matches()) {
-                    _paymentAwaitingConfirmation.value = false
+                    _paymentAwaitingConfirmation.value = hasPendingUnactivatedPayment()
                     _toastEvent.emit("Для оплаты укажите корректный Email (например: user@mail.ru) — туда придёт ключ лицензии.")
                     return@launch
                 }
@@ -1284,6 +1319,22 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 val email = candidateEmail
 
                 val plan = com.example.data.payment.ProPlanOption.fromDays(planDays)
+                val existingUrl = prefs.getString("last_yookassa_confirmation_url", "").orEmpty()
+                val existingEmail = prefs.getString("last_yookassa_email", "").orEmpty()
+                if (_paymentAwaitingConfirmation.value &&
+                    hasPendingUnactivatedPayment() &&
+                    existingEmail.equals(email, ignoreCase = true) &&
+                    com.example.data.payment.YooKassaPaymentService.isSafePaymentConfirmationUrl(existingUrl)
+                ) {
+                    startPaymentPolling()
+                    val reopened = yooKassaService.openPaymentUrl(existingUrl)
+                    _toastEvent.emit(
+                        if (reopened) "Повторно открываем текущий счёт ЮKassa..."
+                        else "Не удалось открыть браузер для оплаты. Проверьте наличие браузера на телефоне."
+                    )
+                    return@launch
+                }
+
                 _toastEvent.emit("Формирование счета ЮKassa на ${plan.title}...")
                 val fighterId = licenseManager.getFighterPersonalId()
                 val result = yooKassaService.createPayment(
@@ -1294,7 +1345,12 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 )
                 if (result.success && result.confirmationUrl.isNotEmpty()) {
                     lastPaymentId = result.paymentId
-                    prefs.edit().putString("last_yookassa_payment_id", result.paymentId).apply()
+                    prefs.edit()
+                        .putString("last_yookassa_payment_id", result.paymentId)
+                        .putString("last_yookassa_confirmation_url", result.confirmationUrl)
+                        .putInt("last_yookassa_plan_days", plan.days)
+                        .putString("last_yookassa_email", email)
+                        .apply()
                     _paymentAwaitingConfirmation.value = true
                     paymentPollingJob?.cancel()
                     startPaymentPolling()
@@ -1317,14 +1373,14 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                         amountRub = amount
                     )
                 } else {
-                    _paymentAwaitingConfirmation.value = false
+                    _paymentAwaitingConfirmation.value = hasPendingUnactivatedPayment()
                     _toastEvent.emit(result.errorMessage ?: "Не удалось создать счет ЮKassa")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (t: Throwable) {
                 android.util.Log.e("KapterkaViewModel", "startYooKassaPayment failed", t)
-                _paymentAwaitingConfirmation.value = false
+                _paymentAwaitingConfirmation.value = hasPendingUnactivatedPayment()
                 _toastEvent.emit("Не удалось открыть оплату. Проверьте интернет и попробуйте снова.")
             } finally {
                 _paymentCreatingInProgress.value = false
@@ -1381,8 +1437,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 if (!verification.isReadyForActivation()) {
                     if (verification.success && verification.status in setOf("canceled", "expired")) {
                         keepPolling = false
-                        _paymentAwaitingConfirmation.value = false
-                        paymentPollingJob?.cancel()
+                        clearPendingPaymentCompletely()
                     }
                     val msg = verification.errorMessage ?: "Платёж ещё не подтверждён сервером."
                     if (showProgress) _toastEvent.emit("❌ ЛИЦЕНЗИЯ НЕ АКТИВИРОВАНА!\n$msg")
@@ -1410,6 +1465,9 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 _issuedPaymentKey.value = newKey
                 prefs.edit()
                     .putString("last_activated_yookassa_payment_id", paymentIdToVerify)
+                    .remove("last_yookassa_confirmation_url")
+                    .remove("last_yookassa_plan_days")
+                    .remove("last_yookassa_email")
                     .apply()
 
                 // Локальный профиль отражает только уже подтверждённую сервером лицензию.
@@ -1544,10 +1602,8 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
      */
     fun resetLicense() {
         viewModelScope.launch {
-            paymentPollingJob?.cancel()
             _issuedPaymentKey.value = null
-            lastPaymentId = ""
-            prefs.edit().remove("last_yookassa_payment_id").apply()
+            clearPendingPaymentCompletely()
             licenseManager.resetLicense()
             val curProfile = userProfile.value ?: UserProfile()
             repository.saveUserProfile(curProfile.copy(isProActive = false, proDaysLeft = 0), syncNow = false)

@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.data.payment.PaymentVerificationResult
+import com.example.data.payment.YooKassaPaymentService
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,5 +34,17 @@ class PaymentVerificationResultTest {
     fun confirmedLicenseRemainsValidOnlyUntilItsServerExpiry() {
         assertTrue(confirmed.isReadyForActivation(now))
         assertFalse(confirmed.isReadyForActivation(confirmed.expiresAt))
+    }
+
+    @Test
+    fun confirmationUrlAllowsOnlyTrustedYooKassaHttpsHosts() {
+        assertTrue(YooKassaPaymentService.isSafePaymentConfirmationUrl("https://yookassa.ru/checkout/payments/v2/contract?orderId=1"))
+        assertTrue(YooKassaPaymentService.isSafePaymentConfirmationUrl("https://yoomoney.ru/checkout/payments/v2/contract?orderId=1"))
+        assertTrue(YooKassaPaymentService.isSafePaymentConfirmationUrl("https://pay.yookassa.ru/checkout/1"))
+        assertFalse(YooKassaPaymentService.isSafePaymentConfirmationUrl("http://yookassa.ru/checkout/1"))
+        assertFalse(YooKassaPaymentService.isSafePaymentConfirmationUrl("https://yookassa.ru.evil.example/checkout"))
+        assertFalse(YooKassaPaymentService.isSafePaymentConfirmationUrl("https://evil.example/checkout"))
+        assertFalse(YooKassaPaymentService.isSafePaymentConfirmationUrl("javascript:alert(1)"))
+        assertFalse(YooKassaPaymentService.isSafePaymentConfirmationUrl(""))
     }
 }
