@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>История обновлений Каптёрка PRO — версии Android-приложения</title>
-  <meta name="description" content="История релизов Каптёрка PRO: текущая версия 4.0.0 build 40, предыдущие изменения, совместимость и проверка APK.">
+  <meta name="description" content="История релизов Каптёрка PRO: текущая версия 4.0.1 build 41, предыдущие изменения, совместимость и проверка APK.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://kapterka-pro.ru/updates.html">
   <meta property="og:type" content="website">
@@ -30,14 +30,31 @@
       <div class="eyebrow">Release history</div>
       <h1>История обновлений</h1>
       <p class="lead">Что изменилось между версиями, какая сборка опубликована сейчас и какие параметры совместимости сохраняются.</p>
-      <div class="chips"><span>Текущая <span data-release-version>4.0.0</span></span><span>build <span data-release-code>40</span></span><span>Android <span data-release-android>7.0+</span></span><span>Room DB v3</span></div>
+      <div class="chips"><span>Текущая <span data-release-version>4.0.1</span></span><span>build <span data-release-code>41</span></span><span>Android <span data-release-android>7.0+</span></span><span>Room DB v3</span></div>
       <div class="cta"><a class="btn primary" href="kapterka-pro.apk" download>Скачать текущий APK</a><a class="btn secondary" href="https://apps.rustore.ru/app/com.aistudio.kapterka.jmwqve" data-release-rustore target="_blank" rel="noopener noreferrer">Открыть RuStore</a></div>
     </section>
 
     <div class="release-list">
       <article class="release">
-        <div class="release-head"><div><strong>Каптёрка PRO <span data-release-version>4.0.0</span></strong><small>build <span data-release-code>40</span> • <span data-release-type>глобальное 3D-обновление, 3 профиля складов и синхронизация заявок</span></small></div><span class="release-badge">Текущая версия</span></div>
+        <div class="release-head"><div><strong>Каптёрка PRO <span data-release-version>4.0.1</span></strong><small>build <span data-release-code>41</span> • <span data-release-type>надёжная синхронизация, восстановление из копий, оплаты ЮKassa и защита аккаунта</span></small></div><span class="release-badge">Текущая версия</span></div>
         <ul data-release-highlights>
+          <li>исправлено восстановление из резервной копии и режим «Этот телефон — эталон»: устаревшие облачные метки удаления очищаются до загрузки, все записи дожидаются подтверждения сервера и защищены от гонок синхронизации;</li>
+          <li>улучшен режим «Загрузить всё из облака» и совместимость со строгими правилами доступа: корректно синхронизируются метки удаления и даты статусов заявок, облачный бэкап проверяет доступ устройства, а удаление позиции чистит её остатки в облаке;</li>
+          <li>устранено дублирование счетов ЮKassa: «Открыть оплату снова» переоткрывает текущий незавершённый счёт, ожидание оплаты сохраняется после перезапуска приложения, отменённые платежи автоматически очищаются, а ссылки оплаты проверяются по доменам ЮKassa/ЮMoney;</li>
+          <li>усилена серверная защита регистрации и Email-кодов: закрыта подмена Email чужого профиля, исправлена фиксация даты регистрации и уведомлений после подтверждения кода, добавлена атомарная проверка OTP с защитой от перебора;</li>
+          <li>в личном кабинете на сайте kapterka-pro.ru подтверждённые серверные PRO-лицензии и история ключей автоматически загружаются на любом устройстве сразу после входа по коду на Email.</li>
+        </ul>
+        <div class="spec">
+          <div><span>Package</span><strong class="mono" data-release-package>com.aistudio.kapterka.jmwqve</strong></div>
+          <div><span>versionCode</span><strong data-release-code>41</strong></div>
+          <div><span>Room DB</span><strong>3 • схема базы сохранена</strong></div>
+          <div><span>Обновление</span><strong>устанавливайте поверх приложения с прежней подписью; перед обновлением сохраните резервную копию данных</strong></div>
+        </div>
+      </article>
+
+      <article class="release">
+        <div class="release-head"><div><strong>Каптёрка PRO <span>4.0.0</span></strong><small>build <span>40</span> • <span>глобальное 3D-обновление, 3 профиля складов и синхронизация заявок</span></small></div><span class="release-badge">История</span></div>
+        <ul>
           <li>полностью новый объёмный 3D-интерфейс (тёмная и светлая темы), живая 3D-заставка и тактильные кнопки без вылетов при нажатии;</li>
           <li>3 готовых профиля складов (Гражданский 64 позиции, Воинский учёт и Пустой склад) с чистым сбросом старых операций при смене складов профиля;</li>
           <li>мгновенная синхронизация заявок, статусов, карточек и категорий между телефонами со звуковым уведомлением, авто-восстановлением связи и защитой офлайн-правок;</li>
@@ -45,8 +62,8 @@
           <li>обновлённое окно оплаты PRO (30/90/365 дней и ввод Email сразу на первом экране), плавный возврат из банка и вход в личный кабинет сайта по коду на Email.</li>
         </ul>
         <div class="spec">
-          <div><span>Package</span><strong class="mono" data-release-package>com.aistudio.kapterka.jmwqve</strong></div>
-          <div><span>versionCode</span><strong data-release-code>40</strong></div>
+          <div><span>Package</span><strong class="mono">com.aistudio.kapterka.jmwqve</strong></div>
+          <div><span>versionCode</span><strong>40</strong></div>
           <div><span>Room DB</span><strong>3 • схема базы сохранена</strong></div>
           <div><span>Обновление</span><strong>устанавливайте поверх приложения с прежней подписью; перед обновлением сохраните резервную копию данных</strong></div>
         </div>
