@@ -339,7 +339,7 @@
     }
   }
 
-  function migrateAndSetSession(serverUser, token, expiresAt, provider) {
+  function migrateAndSetSession(serverUser, token, expiresAt, provider, serverLicenses) {
     if (typeof window.pausePaymentChecks === "function") window.pausePaymentChecks();
     const targetEmail = normalizeAccountEmail(serverUser?.email || pendingEmail || "");
     const currentSession = typeof window.getActiveUserSession === "function" ? window.getActiveUserSession() : null;
@@ -359,14 +359,63 @@
     }
 
     const cachedKeys = Array.isArray(cached?.keys) ? cached.keys : [];
-    const keys = cachedKeys.length ? cachedKeys : (Array.isArray(legacyKeys) ? legacyKeys : []);
-    const activeKey =
+    const baseKeys = cachedKeys.length ? cachedKeys : (Array.isArray(legacyKeys) ? legacyKeys : []);
+    const keyMap = new Map();
+    baseKeys.forEach((item) => {
+      const k = String(item?.key || "").trim().toUpperCase();
+      if (k) keyMap.set(k, { ...item, key: k });
+    });
+
+    let serverActiveKey = "";
+    if (Array.isArray(serverLicenses) && serverLicenses.length) {
+      serverLicenses.forEach((lic) => {
+        const k = String(lic?.key || "").trim().toUpperCase();
+        if (!k) return;
+        const expires = Number(lic.expiresAt || 0);
+        const activated = Number(lic.activatedAt || 0);
+        const status = String(lic.status || (lic.active ? "ACTIVE" : "INACTIVE")).toUpperCase();
+        const isActiveNow = lic.active === true && status === "ACTIVE" && expires > Date.now();
+        if (!serverActiveKey && isActiveNow) serverActiveKey = k;
+        const prev = keyMap.get(k) || {};
+        const merged = {
+          ...prev,
+          key: k,
+          callsign: lic.callsign || prev.callsign || serverUser?.callsign || "Пользователь",
+          unit: prev.unit || serverUser?.unitName || "",
+          status,
+          activatedAt: activated || prev.activatedAt || 0,
+          expiresAt: expires || prev.expiresAt || 0,
+          date: activated ? new Date(activated).toLocaleDateString("ru-RU") : (prev.date || ""),
+          registryVerified: true
+        };
+        keyMap.set(k, merged);
+        if (typeof window.saveLicenseMeta === "function") {
+          window.saveLicenseMeta(k, {
+            found: true,
+            verified: isActiveNow,
+            registryVerified: true,
+            status,
+            expiresAt: expires,
+            activatedAt: activated
+          });
+        }
+      });
+    }
+
+    let activeKey =
+      serverActiveKey ||
       cached?.activeKey ||
       (sameGenericOwner ? localStorage.getItem("kapterka_active_key") || "" : "") ||
       "";
+    if (!activeKey && keyMap.size) {
+      activeKey = keyMap.keys().next().value || "";
+    }
 
+    const keys = Array.from(keyMap.values());
     if (!keys.length && activeKey) {
       keys.push({ key: activeKey, date: new Date().toLocaleDateString("ru-RU"), plan: "PRO" });
+    } else if (activeKey && keys.length > 1) {
+      keys.sort((a, b) => (a.key === activeKey ? -1 : b.key === activeKey ? 1 : Number(b.expiresAt || 0) - Number(a.expiresAt || 0)));
     }
 
     const user = {
@@ -562,6 +611,9 @@
           const loginInput = document.getElementById("loginEmail");
           if (loginInput) loginInput.value = email;
         }
+        if ((data?.error === "TOO_SOON" || data?.error === "EMAIL_CODE_TOO_SOON") && Number(data?.retry_after_seconds) > 0) {
+          startResendCooldown(document.getElementById("regResendCodeBtn"), Number(data.retry_after_seconds));
+        }
         return notify(msg, "error");
       }
       showRegistrationVerify();
@@ -597,6 +649,9 @@
         if (data?.error === "USER_NOT_FOUND") {
           const regInput = document.getElementById("regEmail");
           if (regInput) regInput.value = email;
+        }
+        if ((data?.error === "TOO_SOON" || data?.error === "EMAIL_CODE_TOO_SOON") && Number(data?.retry_after_seconds) > 0) {
+          startResendCooldown(document.getElementById("loginResendCodeBtn"), Number(data.retry_after_seconds));
         }
         return notify(authErrorMessage(data?.error, data), "error");
       }
@@ -657,7 +712,7 @@
         return notify(authErrorMessage(data?.error, data), "error");
       }
 
-      migrateAndSetSession(data.user || {}, data.sessionToken || "", data.sessionExpiresAt || 0, transport);
+      migrateAndSetSession(data.user || {}, data.sessionToken || "", data.sessionExpiresAt || 0, transport, data.licenses);
       pendingMode = null;
       pendingEmail = null;
       pendingRegister = null;
@@ -741,7 +796,7 @@
       }
 
       if (data && data.ok && data.user) {
-        migrateAndSetSession(data.user, token, data.sessionExpiresAt || expiresAt, resolvedProvider);
+        migrateAndSetSession(data.user, token, data.sessionExpiresAt || expiresAt, resolvedProvider, data.licenses);
         return;
       }
 

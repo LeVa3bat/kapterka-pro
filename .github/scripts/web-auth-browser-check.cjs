@@ -176,7 +176,20 @@ function startStaticServer() {
             if (payload.code !== '482910') {
               return route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'WRONG_CODE', attemptsLeft: 4 }) });
             }
-            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, status: 'AUTHENTICATED', sessionToken: token, sessionExpiresAt: Date.now() + 86400000, user }) });
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+              ok: true,
+              status: 'AUTHENTICATED',
+              sessionToken: token,
+              sessionExpiresAt: Date.now() + 86400000,
+              user,
+              licenses: [{
+                key: 'KAPT-9999-8888-7777',
+                expiresAt: Date.now() + 20 * 86400000,
+                issuedAt: Date.now() - 86400000,
+                planDays: 30,
+                active: true
+              }]
+            }) });
           }
           if (action === 'web_auth_update_profile') {
             return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, user: { ...user, callsign: payload.callsign, unitName: payload.unit_name } }) });
@@ -185,7 +198,19 @@ function startStaticServer() {
             return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) });
           }
           if (action === 'web_auth_session') {
-            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, status: 'AUTHENTICATED', sessionExpiresAt: Date.now() + 86400000, user }) });
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+              ok: true,
+              status: 'AUTHENTICATED',
+              sessionExpiresAt: Date.now() + 86400000,
+              user,
+              licenses: [{
+                key: 'KAPT-9999-8888-7777',
+                expiresAt: Date.now() + 20 * 86400000,
+                issuedAt: Date.now() - 86400000,
+                planDays: 30,
+                active: true
+              }]
+            }) });
           }
         }
         return route.fulfill({ status: 200, contentType: 'text/plain', body: '' });
@@ -222,6 +247,9 @@ function startStaticServer() {
       await page.locator('#cabinetContent').waitFor({ state: 'visible' });
       assert.equal(await page.locator('#sessionCallsignText').innerText(), 'Алексей');
       assert.equal(await page.locator('#cabUnitKeyInput').inputValue(), 'kapt_0123456789abcdef0123');
+      // Server-confirmed licenses must hydrate automatically into the web cabinet on a fresh browser
+      assert.match(await page.locator('#cabActiveKeyDisp').innerText(), /KAPT-9999-8888-7777/);
+      assert.match(await page.locator('#cabStatusBadge').innerText(), /PRO АКТИВЕН/i);
 
       // Invalid unit key is rejected client-side without corrupting storage or calling server
       const validKeyBefore = await page.locator('#cabUnitKeyInput').inputValue();

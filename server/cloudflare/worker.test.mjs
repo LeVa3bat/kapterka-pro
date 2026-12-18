@@ -1196,6 +1196,140 @@ test('create: self-employed (NPD) checkout omits 54-FZ online-KKT receipt block'
   assert.equal((await call('health', {}, { method: 'GET' })).body.webAuthConfigured, true);
 });
 
+test('Android registration: email_code_verify before fighter_upsert records registeredAt and notifies Telegram', async () => {
+  const tgBefore = state.telegram.length;
+  const sent = await call('email_code_send', { email: 'FullReg@Boec.ru', fighter_id: 'БОЕЦ-FULLREG' }, { ip: '7.8.1.1' });
+  assert.equal(sent.status, 200);
+  const code = (state.emails.at(-1).subject.match(/(\d{6})/) || [])[1];
+  assert.ok(code);
+  const verified = await call('email_code_verify', {
+    email: 'fullreg@boec.ru',
+    fighter_id: 'БОЕЦ-FULLREG',
+    code,
+    callsign: 'Беркут',
+    unit_name: 'Склад-2',
+    unit_key: 'kapt_00112233445566778899'
+  }, { ip: '7.8.1.1' });
+  assert.equal(verified.status, 200);
+  // Cooldown must remain enforced after successful OTP consumption (cannot spam mail relay).
+  assert.equal((await call('email_code_send', { email: 'fullreg@boec.ru', fighter_id: 'БОЕЦ-FULLREG' }, { ip: '7.8.1.2' })).status, 429);
+
+  // Now Android completes registration via fighter_upsert.
+  const up = await call('fighter_upsert', {
+    fighter_id: 'БОЕЦ-FULLREG',
+    email: 'fullreg@boec.ru',
+    callsign: 'Беркут',
+    unit_name: 'Склад-2',
+    unit_key: 'kapt_00112233445566778899',
+    device_model: 'Xiaomi Redmi'
+  });
+  assert.equal(up.status, 200);
+  assert.equal(up.body.existing, false);
+  assert.ok(up.body.registered_at > 1700000000000);
+  const doc = state.docs.get('srv_fighters/БОЕЦ-FULLREG');
+  assert.equal(doc.emailVerified, true, 'emailVerified flag preserved');
+  assert.equal(doc.registeredAt, up.body.registered_at, 'registeredAt persisted in Firestore');
+  assert.equal(doc.unitKey, 'kapt_00112233445566778899');
+  assert.equal(state.telegram.length, tgBefore + 1, 'Telegram registration notification emitted once');
+  assert.ok(state.telegram.at(-1).includes('Новая регистрация'));
+
+  const looked = await call('fighter_lookup', { fighter_id: 'БОЕЦ-FULLREG', email: 'fullreg@boec.ru' });
+  assert.equal(looked.status, 200);
+  assert.equal(looked.body.fighter.registered_at, up.body.registered_at);
+
+  // Subsequent upsert is silent and preserves original registeredAt.
+  const repeat = await call('fighter_upsert', {
+    fighter_id: 'БОЕЦ-FULLREG',
+    email: 'fullreg@boec.ru',
+    callsign: 'Беркут-2',
+    unit_key: 'kapt_00112233445566778899'
+  });
+  assert.equal(repeat.body.existing, true);
+  assert.equal(repeat.body.registered_at, up.body.registered_at);
+  assert.equal(state.telegram.length, tgBefore + 1);
+});
+
+test('email_code_send/verify cannot hijack another fighter email and rolls back failed mail send', async () => {
+  await call('fighter_upsert', { fighter_id: 'БОЕЦ-VICTIM', email: 'victim@x.ru', unit_key: 'kapt_victim_secret_key' });
+  const hijackSend = await call('email_code_send', { email: 'attacker@x.ru', fighter_id: 'БОЕЦ-VICTIM' }, { ip: '7.8.2.1' });
+  assert.equal(hijackSend.status, 403);
+  assert.equal(hijackSend.body.error, 'FIGHTER_IDENTITY_MISMATCH');
+  assert.equal(state.docs.get('srv_fighters/БОЕЦ-VICTIM').email, 'victim@x.ru');
+
+  // Mail outage rolls back codeHash and cooldown so immediate retry works.
+  state.mailDown = true;
+  const failSend = await call('email_code_send', { email: 'retry-code@x.ru', fighter_id: 'БОЕЦ-RC' }, { ip: '7.8.2.2' });
+  assert.equal(failSend.status, 503);
+  state.mailDown = false;
+  const retrySend = await call('email_code_send', { email: 'retry-code@x.ru', fighter_id: 'БОЕЦ-RC' }, { ip: '7.8.2.2' });
+  assert.equal(retrySend.status, 200);
+  const code = (state.emails.at(-1).subject.match(/(\d{6})/) || [])[1];
+
+  // Concurrent redemption of the same Android OTP succeeds only once.
+  const [v1, v2] = await Promise.all([
+    call('email_code_verify', { email: 'retry-code@x.ru', fighter_id: 'БОЕЦ-RC', code }, { ip: '7.8.2.2' }),
+    call('email_code_verify', { email: 'retry-code@x.ru', fighter_id: 'БОЕЦ-RC', code }, { ip: '7.8.2.3' })
+  ]);
+  assert.deepEqual([v1.status, v2.status].sort((a, b) => a - b), [200, 410]);
+});
+
+test('fighter_upsert after pre-registration payment preserves license and sets registeredAt', async () => {
+  const c = await call('create', { email: 'prepay@x.ru', callsign: 'Оплатил', fighter_id: 'БОЕЦ-PREPAY' });
+  pay(c.body.payment_id);
+  const checked = await call('check', { payment_id: c.body.payment_id, fighter_id: 'БОЕЦ-PREPAY' });
+  assert.equal(checked.status, 200);
+
+  const up = await call('fighter_upsert', {
+    fighter_id: 'БОЕЦ-PREPAY',
+    email: 'prepay@x.ru',
+    callsign: 'Оплатил',
+    unit_key: 'kapt_prepay_0123456789'
+  });
+  assert.equal(up.status, 200);
+  assert.ok(up.body.registered_at > 1700000000000);
+  const doc = state.docs.get('srv_fighters/БОЕЦ-PREPAY');
+  assert.equal(doc.licenseKey, checked.body.license_key, 'paid licenseKey must not be erased');
+  assert.equal(doc.expiresAt, checked.body.expires_at, 'paid expiresAt must not be erased');
+  assert.equal(doc.isProActive, true);
+  assert.equal(doc.registeredAt, up.body.registered_at);
+});
+
+test('web_auth returns server-verified licenses for the authenticated email across devices', async () => {
+  const token = 'ab'.repeat(32);
+  const c = await call('create', { email: 'cablic@kapterka.ru', callsign: 'Кладовщик', web_claim_token: token });
+  pay(c.body.payment_id);
+  const checked = await call('check', { payment_id: c.body.payment_id, web_claim_token: token });
+  assert.equal(checked.status, 200);
+
+  await call('web_auth_request_code', { mode: 'register', email: 'cablic@kapterka.ru', callsign: 'Кладовщик' }, { ip: '9.4.4.1' });
+  const code = (state.emails.at(-1).subject.match(/(\d{6})/) || [])[1];
+  const auth = await call('web_auth_verify_code', { email: 'cablic@kapterka.ru', code }, { ip: '9.4.4.1' });
+  assert.equal(auth.status, 200);
+  assert.ok(Array.isArray(auth.body.licenses) && auth.body.licenses.length === 1);
+  assert.equal(auth.body.licenses[0].key, checked.body.license_key);
+  assert.equal(auth.body.licenses[0].active, true);
+
+  const sess = await call('web_auth_session', { token: auth.body.sessionToken });
+  assert.equal(sess.status, 200);
+  assert.equal(sess.body.licenses[0].key, checked.body.license_key);
+});
+
+test('admin_grant_license preserves existing remaining time on key replacement and unit_join detects requisitions', async () => {
+  const futureExpiry = Date.now() + 20 * 86400000;
+  state.docs.set('srv_fighters/БОЕЦ-KEEPDAYS', { fighterId: 'БОЕЦ-KEEPDAYS', email: 'keep@x.ru', licenseKey: '', expiresAt: futureExpiry, registeredAt: Date.now() - 1000 });
+  const auth = await call('admin_auth', { secret: SECRETS.admin }, { ip: '5.5.5.5' });
+  const granted = await call('admin_grant_license', { admin_token: auth.body.admin_token, fighter_id: 'БОЕЦ-KEEPDAYS', days: 10 });
+  assert.equal(granted.status, 200);
+  const days = (granted.body.expires_at - Date.now()) / 86400000;
+  assert.ok(days > 29.9 && days < 30.5, 'expected ~30 days (20 existing + 10 granted), got ' + days);
+
+  state.docs.set('units/kapt_req_only/requisitions/r1', { id: 'r1' });
+  const tok = await idToken('uid-req-member');
+  const joined = await call('unit_join', { unit_key: 'kapt_req_only', id_token: tok });
+  assert.equal(joined.status, 200);
+  assert.equal(joined.body.member, true);
+});
+
 // ------------------------------------------------------------------ run
 
 let failed = 0;

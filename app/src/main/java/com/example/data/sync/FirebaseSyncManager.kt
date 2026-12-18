@@ -39,6 +39,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 data class SyncState(
     val isSyncing: Boolean = false,
@@ -122,7 +123,7 @@ class FirebaseSyncManager(
     /** Last failed server round-trip; keeps the status honest until the next success. */
     @Volatile private var lastCloudError: String? = null
     private val unitAccess: UnitAccessService by lazy { UnitAccessService() }
-    private var listeners = mutableListOf<ListenerRegistration>()
+    private val listeners = CopyOnWriteArrayList<ListenerRegistration>()
     private var presenceHeartbeatJob: Job? = null
     private val reconcileMutex = Mutex()
     private val reqUpdatedAt = ConcurrentHashMap<String, Long>()
@@ -148,6 +149,27 @@ class FirebaseSyncManager(
             .edit().remove("req_upd_$reqId").apply()
     }
 
+    private fun clearAllPersistedReqUpdatedAt() {
+        reqUpdatedAt.clear()
+        val sp = context.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
+        val editor = sp.edit()
+        for (key in sp.all.keys) {
+            if (key.startsWith("req_upd_")) editor.remove(key)
+        }
+        editor.apply()
+    }
+
+    /** Ensures this device is registered as a unit member before cloud backup reads/writes. */
+    suspend fun ensureCloudMembershipForBackup(unitKey: String) {
+        val cleanKey = unitKey.trim()
+        check(cleanKey.isNotEmpty()) { "Сначала подключите общий учёт (код подразделения)" }
+        check(cloudBuildEnabled) { disabledSyncReason() }
+        val access = unitAccess.ensureMembership(cleanKey, fighterId(), lastCallsign, deviceId)
+        if (access is UnitAccessResult.Denied) {
+            throw IllegalStateException(access.reason)
+        }
+    }
+
     private companion object {
         const val ACTIVE_DEVICE_WINDOW_MS = 15 * 60 * 1000L
         const val PRESENCE_HEARTBEAT_MS = 5 * 60 * 1000L
@@ -170,24 +192,26 @@ class FirebaseSyncManager(
         val ref = firestore.collection("units").document(cleanKey)
             .collection("sync_tombstones").document(tombstone.id)
 
-        firestore.runTransaction { transaction ->
-            val current = transaction.get(ref)
-            val cloudDeletedAt = current.getLong("deletedAt") ?: 0L
-            if (tombstone.deletedAt >= cloudDeletedAt) {
-                transaction.set(
-                    ref,
-                    hashMapOf(
-                        "id" to tombstone.id,
-                        "unitKey" to cleanKey,
-                        "entityType" to tombstone.entityType,
-                        "entityId" to tombstone.entityId,
-                        "deletedAt" to tombstone.deletedAt,
-                        "deviceId" to deviceId
-                    ),
-                    SetOptions.merge()
-                )
-            }
-        }.await()
+        executeCloudWrite(cleanKey, "tombstone/${tombstone.id}") {
+            firestore.runTransaction { transaction ->
+                val current = transaction.get(ref)
+                val cloudDeletedAt = current.getLong("deletedAt") ?: 0L
+                if (tombstone.deletedAt >= cloudDeletedAt) {
+                    transaction.set(
+                        ref,
+                        hashMapOf(
+                            "id" to tombstone.id,
+                            "unitKey" to cleanKey,
+                            "entityType" to tombstone.entityType,
+                            "entityId" to tombstone.entityId,
+                            "deletedAt" to tombstone.deletedAt,
+                            "deviceId" to deviceId
+                        ),
+                        SetOptions.merge()
+                    )
+                }
+            }.await()
+        }
     }
 
     suspend fun prepareDeletionTombstone(
@@ -527,7 +551,7 @@ class FirebaseSyncManager(
                 isSyncing = false,
                 isOnline = false,
                 connectedDevicesCount = 1,
-                syncMessage = if (isPaused) PAUSED_MESSAGE else "NEXT-SAFE: облачная синхронизация отключена",
+                syncMessage = disabledSyncReason(),
                 isPaused = isPaused
             )
             return
@@ -565,18 +589,17 @@ class FirebaseSyncManager(
                     isOnline = false,
                     syncMessage = access.reason
                 )
+                return@launch
             }
             registerUnitListeners(cleanKey)
             sendPresencePing(cleanKey, callsign, unitName)
             startPresenceHeartbeat(cleanKey, callsign, unitName)
-            if (access !is UnitAccessResult.Denied) {
-                val cloudError = lastCloudError
-                _syncState.value = _syncState.value.copy(
-                    isSyncing = false,
-                    isOnline = cloudError == null,
-                    syncMessage = cloudError ?: "Синхронизация активна"
-                )
-            }
+            val cloudError = lastCloudError
+            _syncState.value = _syncState.value.copy(
+                isSyncing = false,
+                isOnline = cloudError == null,
+                syncMessage = cloudError ?: "Синхронизация активна"
+            )
         }
     }
 
@@ -1150,7 +1173,9 @@ class FirebaseSyncManager(
             }
             for (req in dao.getAllRequisitions().first()) {
                 if (req.id !in cloudReqIds && !isTombstoned(cleanKey, TOMBSTONE_REQUISITION, req.id)) {
-                    pushRequisitionNow(cleanKey, req, reqUpdatedAt[req.id] ?: req.timestamp.coerceAtLeast(System.currentTimeMillis()))
+                    val persistedTs = getPersistedReqUpdatedAt(req.id)
+                    val reqTs = if (persistedTs > 0L) persistedTs else req.timestamp.coerceAtLeast(System.currentTimeMillis())
+                    pushRequisitionNow(cleanKey, req, reqTs)
                 }
             }
 
@@ -1187,32 +1212,60 @@ class FirebaseSyncManager(
      * tombstone, so every other 3.6+ device deletes them too.
      */
     suspend fun publishLocalAsReference(unitKey: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        reconcileMutex.withLock {
         val cleanKey = unitKey.trim()
         if (cleanKey.isEmpty()) {
-            return@withContext Pair(false, "Синхронизация недоступна: не указан ключ подразделения")
+            return@withLock Pair(false, "Синхронизация недоступна: не указан ключ подразделения")
         }
         if (!productionCloudEnabled) {
-            return@withContext Pair(false, disabledSyncReason())
+            return@withLock Pair(false, disabledSyncReason())
         }
         try {
             val access = runCatching {
                 unitAccess.ensureMembership(cleanKey, fighterId(), lastCallsign, deviceId)
             }.getOrNull()
             if (access is UnitAccessResult.Denied) {
-                return@withContext Pair(false, access.reason)
+                return@withLock Pair(false, access.reason)
             }
             val unitRef = firestore.collection("units").document(cleanKey)
+            val allLocalItems = dao.getAllItems().first()
             val points = dao.getAllPoints().first()
             val stocks = dao.getAllStockRecords().first()
             val operations = dao.getAllOperations().first()
             val requisitions = dao.getAllRequisitions().first()
-            val customItems = dao.getAllItems().first().filter { it.isCustom }
+            val customItems = allLocalItems.filter { it.isCustom }
 
             val localPointIds = points.map { it.id }.toSet()
             val localStockIds = stocks.map { "${it.pointId}___${it.itemId}" }.toSet()
+            val localStockEntityIds = stocks.map { "${it.pointId}:::${it.itemId}" }.toSet()
             val localOpIds = operations.map { it.id }.toSet()
             val localReqIds = requisitions.map { it.id }.toSet()
-            val localItemIds = dao.getAllItems().first().map { it.id }.toSet()
+            val localItemIds = allLocalItems.map { it.id }.toSet()
+
+            fun isAliveOnReference(entityType: String, entityId: String): Boolean = when (entityType) {
+                TOMBSTONE_POINT -> entityId in localPointIds
+                TOMBSTONE_ITEM -> entityId in localItemIds
+                TOMBSTONE_STOCK -> entityId in localStockEntityIds
+                TOMBSTONE_OPERATION -> entityId in localOpIds
+                TOMBSTONE_REQUISITION -> entityId in localReqIds
+                else -> false
+            }
+
+            // Clear stale tombstones for entities that exist on this reference phone
+            // (e.g. after restoring from a backup following a clear) so next sync won't wipe them.
+            for (localTombstone in dao.getSyncTombstonesForUnit(cleanKey)) {
+                if (isAliveOnReference(localTombstone.entityType, localTombstone.entityId)) {
+                    dao.deleteSyncTombstoneById(localTombstone.id)
+                }
+            }
+            for (doc in unitRef.collection("sync_tombstones").get(Source.SERVER).await().documents) {
+                val type = doc.getString("entityType").orEmpty()
+                val entityId = doc.getString("entityId").orEmpty()
+                if (type.isNotBlank() && entityId.isNotBlank() && isAliveOnReference(type, entityId)) {
+                    dao.deleteSyncTombstoneById(doc.id)
+                    doc.reference.delete().await()
+                }
+            }
 
             var removed = 0
             for (doc in unitRef.collection("warehouse_points").get(Source.SERVER).await().documents) {
@@ -1253,23 +1306,102 @@ class FirebaseSyncManager(
                 }
             }
 
-            points.forEach { pushWarehousePointAsync(cleanKey, it) }
-            customItems.forEach { pushInventoryItemAsync(cleanKey, it) }
-            stocks.forEach { pushStockRecordAsync(cleanKey, it) }
-            operations.forEach { pushOperationAsync(cleanKey, it, emptyList()) }
-            requisitions.forEach { pushRequisitionNow(cleanKey, it) }
+            // Await every write directly before waiting on pending writes so errors
+            // cannot be silently dropped in detached coroutines.
+            for (p in points) {
+                unitRef.collection("warehouse_points").document(p.id).set(
+                    hashMapOf(
+                        "id" to p.id,
+                        "name" to p.name,
+                        "description" to p.description,
+                        "isBase" to p.isBase,
+                        "orderIndex" to p.orderIndex,
+                        "createdAt" to p.createdAt
+                    ),
+                    SetOptions.merge()
+                ).await()
+            }
+            for (item in customItems) {
+                unitRef.collection("inventory_items").document(item.id).set(
+                    hashMapOf(
+                        "id" to item.id,
+                        "name" to item.name,
+                        "serviceCategory" to item.serviceCategory,
+                        "subType" to item.subType,
+                        "unit" to item.unit,
+                        "categoryClass" to item.categoryClass,
+                        "standardCode" to item.standardCode,
+                        "isCustom" to item.isCustom
+                    ),
+                    SetOptions.merge()
+                ).await()
+            }
+            for (s in stocks) {
+                val docId = "${s.pointId}___${s.itemId}"
+                unitRef.collection("stock_records").document(docId).set(
+                    hashMapOf(
+                        "pointId" to s.pointId,
+                        "itemId" to s.itemId,
+                        "quantity" to s.quantity,
+                        "incomeTotal" to s.incomeTotal,
+                        "expenseTotal" to s.expenseTotal,
+                        "lastUpdated" to s.lastUpdated
+                    ),
+                    SetOptions.merge()
+                ).await()
+            }
+            for (op in operations) {
+                unitRef.collection("operation_records").document(op.id).set(
+                    hashMapOf(
+                        "id" to op.id,
+                        "type" to op.type.name,
+                        "fromPointName" to op.fromPointName,
+                        "toPointName" to op.toPointName,
+                        "docNumber" to op.docNumber,
+                        "responsiblePerson" to op.responsiblePerson,
+                        "comment" to op.comment,
+                        "timestamp" to op.timestamp,
+                        "updatedByDeviceId" to deviceId,
+                        "itemsSummary" to op.itemsSummary,
+                        "itemsJson" to op.itemsJson
+                    ),
+                    SetOptions.merge()
+                ).await()
+            }
+            for (req in requisitions) {
+                val updatedAt = maxOf(getPersistedReqUpdatedAt(req.id), req.timestamp, System.currentTimeMillis())
+                persistReqUpdatedAt(req.id, updatedAt)
+                knownReqStatuses[req.id] = req.status
+                unitRef.collection("requisitions").document(req.id).set(
+                    hashMapOf(
+                        "id" to req.id,
+                        "pointName" to req.pointName,
+                        "applicantName" to req.applicantName,
+                        "status" to req.status.name,
+                        "comment" to req.comment,
+                        "timestamp" to req.timestamp,
+                        "updatedAt" to updatedAt,
+                        "updatedByDeviceId" to deviceId,
+                        "itemsSummary" to req.itemsSummary,
+                        "itemsJson" to req.itemsJson
+                    ),
+                    SetOptions.merge()
+                ).await()
+            }
 
             // Confirm the server really received everything before reporting success.
             val delivered = withTimeoutOrNull(60_000) { firestore.waitForPendingWrites().await(); true } ?: false
             if (!delivered) {
-                return@withContext Pair(
+                return@withLock Pair(
                     false,
                     "Данные поставлены в очередь, но сервер пока не подтвердил приём. " +
                         "Не закрывайте приложение и повторите через минуту при хорошем интернете."
                 )
             }
+            lastCloudError = null
             _syncState.value = _syncState.value.copy(
                 lastSyncTime = System.currentTimeMillis(),
+                isOnline = true,
                 syncMessage = "Облако обновлено по этому телефону"
             )
             Pair(
@@ -1281,6 +1413,7 @@ class FirebaseSyncManager(
             Log.e(TAG, "publishLocalAsReference failed", e)
             Pair(false, "Облако НЕ обновлено. " + cloudErrorText(e))
         }
+        }
     }
 
     /**
@@ -1288,19 +1421,20 @@ class FirebaseSyncManager(
      * cloud. Local rows that the cloud no longer has are removed.
      */
     suspend fun replaceLocalWithCloud(unitKey: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        reconcileMutex.withLock {
         val cleanKey = unitKey.trim()
         if (cleanKey.isEmpty()) {
-            return@withContext Pair(false, "Синхронизация недоступна: не указан ключ подразделения")
+            return@withLock Pair(false, "Синхронизация недоступна: не указан ключ подразделения")
         }
         if (!productionCloudEnabled) {
-            return@withContext Pair(false, disabledSyncReason())
+            return@withLock Pair(false, disabledSyncReason())
         }
         try {
             val access = runCatching {
                 unitAccess.ensureMembership(cleanKey, fighterId(), lastCallsign, deviceId)
             }.getOrNull()
             if (access is UnitAccessResult.Denied) {
-                return@withContext Pair(false, access.reason)
+                return@withLock Pair(false, access.reason)
             }
             val unitRef = firestore.collection("units").document(cleanKey)
             // Read everything first: nothing local is touched unless the whole
@@ -1310,6 +1444,7 @@ class FirebaseSyncManager(
             val cloudOps = unitRef.collection("operation_records").get(Source.SERVER).await().documents
             val cloudReqs = unitRef.collection("requisitions").get(Source.SERVER).await().documents
             val cloudItems = unitRef.collection("inventory_items").get(Source.SERVER).await().documents
+            val cloudTombstones = unitRef.collection("sync_tombstones").get(Source.SERVER).await().documents
 
             val points = cloudPoints.mapNotNull { doc ->
                 val name = doc.getString("name").orEmpty()
@@ -1349,7 +1484,9 @@ class FirebaseSyncManager(
                     itemsJson = doc.getString("itemsJson") ?: ""
                 )
             }
-            val requisitions = cloudReqs.map { doc ->
+            val reqEntries = cloudReqs.map { doc ->
+                val timestamp = doc.getLong("timestamp") ?: 0L
+                val updatedAt = doc.getLong("updatedAt") ?: timestamp
                 RequisitionRequest(
                     id = doc.id,
                     pointName = doc.getString("pointName") ?: "",
@@ -1357,11 +1494,12 @@ class FirebaseSyncManager(
                     status = runCatching { RequestStatus.valueOf(doc.getString("status") ?: "PENDING") }
                         .getOrDefault(RequestStatus.PENDING),
                     comment = doc.getString("comment") ?: "",
-                    timestamp = doc.getLong("timestamp") ?: 0L,
+                    timestamp = timestamp,
                     itemsSummary = doc.getString("itemsSummary") ?: "",
                     itemsJson = doc.getString("itemsJson") ?: ""
-                )
+                ) to updatedAt
             }
+            val requisitions = reqEntries.map { it.first }
             val items = cloudItems.map { doc ->
                 InventoryItem(
                     id = doc.id,
@@ -1380,6 +1518,29 @@ class FirebaseSyncManager(
             val cloudOpIds = operations.map { it.id }.toSet()
             val cloudReqIds = requisitions.map { it.id }.toSet()
             val cloudItemIds = items.map { it.id }.toSet()
+
+            // Replace local tombstones for this unit with current cloud tombstones
+            // (ignoring any tombstone whose entity is alive in the fetched cloud snapshot).
+            for (localT in dao.getSyncTombstonesForUnit(cleanKey)) {
+                dao.deleteSyncTombstoneById(localT.id)
+            }
+            for (doc in cloudTombstones) {
+                val type = doc.getString("entityType").orEmpty()
+                val entityId = doc.getString("entityId").orEmpty()
+                val deletedAt = doc.getLong("deletedAt") ?: 0L
+                if (type.isBlank() || entityId.isBlank() || deletedAt <= 0L) continue
+                val aliveInCloud = when (type) {
+                    TOMBSTONE_POINT -> entityId in cloudPointIds
+                    TOMBSTONE_ITEM -> entityId in cloudItemIds
+                    TOMBSTONE_STOCK -> entityId in cloudStockKeys
+                    TOMBSTONE_OPERATION -> entityId in cloudOpIds
+                    TOMBSTONE_REQUISITION -> entityId in cloudReqIds
+                    else -> false
+                }
+                if (!aliveInCloud) {
+                    dao.upsertSyncTombstone(SyncTombstone.create(cleanKey, type, entityId, deletedAt))
+                }
+            }
 
             for (p in dao.getAllPoints().first()) {
                 if (p.id != "base_sklad" && p.id !in cloudPointIds) {
@@ -1408,15 +1569,17 @@ class FirebaseSyncManager(
             dao.insertOrUpdateStockList(stocks)
             operations.forEach { dao.insertOperation(it) }
             knownReqStatuses.clear()
-            reqUpdatedAt.clear()
-            requisitions.forEach {
-                dao.insertRequisition(it)
-                knownReqStatuses[it.id] = it.status
-                reqUpdatedAt[it.id] = it.timestamp
+            clearAllPersistedReqUpdatedAt()
+            reqEntries.forEach { (req, updatedAt) ->
+                dao.insertRequisition(req)
+                knownReqStatuses[req.id] = req.status
+                persistReqUpdatedAt(req.id, maxOf(updatedAt, req.timestamp))
             }
 
+            lastCloudError = null
             _syncState.value = _syncState.value.copy(
                 lastSyncTime = System.currentTimeMillis(),
+                isOnline = true,
                 syncMessage = "Телефон загружен из облака"
             )
             Pair(
@@ -1426,6 +1589,7 @@ class FirebaseSyncManager(
         } catch (e: Exception) {
             Log.e(TAG, "replaceLocalWithCloud failed", e)
             Pair(false, "Данные на телефоне не изменены. " + cloudErrorText(e))
+        }
         }
     }
 
@@ -1650,8 +1814,18 @@ class FirebaseSyncManager(
         if (!productionCloudEnabled || cleanKey.isEmpty()) return
         scope.launch(Dispatchers.IO) {
             executeCloudWrite(cleanKey, "delete_item/$itemId") {
-                firestore.collection("units").document(cleanKey)
-                    .collection("inventory_items").document(itemId).delete().await()
+                val unitRef = firestore.collection("units").document(cleanKey)
+                unitRef.collection("inventory_items").document(itemId).delete().await()
+                val stocksSnap = unitRef.collection("stock_records")
+                    .whereEqualTo("itemId", itemId)
+                    .get().await()
+                for (doc in stocksSnap.documents) {
+                    try {
+                        doc.reference.delete().await()
+                    } catch (de: Exception) {
+                        Log.w(TAG, "Error deleting stock doc ${doc.id}", de)
+                    }
+                }
             }
         }
     }
@@ -1842,6 +2016,10 @@ class FirebaseSyncManager(
             check(cloudBuildEnabled) { "Облако недоступно в этой сборке" }
             val cleanKey = unitKey.trim()
             check(cleanKey.isNotEmpty()) { "Ключ подразделения не задан" }
+            val access = unitAccess.ensureMembership(cleanKey, fighterId(), lastCallsign, deviceId)
+            if (access is UnitAccessResult.Denied) {
+                throw IllegalStateException(access.reason)
+            }
             val unitRef = firestore.collection("units").document(cleanKey)
             val collections = listOf(
                 "warehouse_points", "inventory_items", "stock_records", "operation_records",

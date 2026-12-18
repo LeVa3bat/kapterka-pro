@@ -687,6 +687,30 @@ async function activeLicenseByEmail(db, email, fighterId = '') {
     .sort((a, b) => b.expiresAt - a.expiresAt)[0] || null;
 }
 
+async function listWebUserLicenses(db, email) {
+  const clean = cleanEmail(email);
+  if (!clean) return [];
+  const now = Date.now();
+  const rows = await db.queryEqual(LICENSES, 'email', clean, 20);
+  return rows
+    .map((doc) => {
+      const l = normalizeLicense(doc);
+      if (!l || !l.licenseKey) return null;
+      const active = isActive(l, now);
+      return {
+        key: l.licenseKey,
+        status: l.status === 'ACTIVE' && l.expiresAt <= now ? 'EXPIRED' : (l.status || 'INACTIVE'),
+        active,
+        expiresAt: l.expiresAt,
+        activatedAt: Number(doc.activatedAt || 0),
+        durationDays: Number(doc.durationDays || 30),
+        callsign: cleanText(l.callsign, 80)
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => Number(b.active) - Number(a.active) || b.expiresAt - a.expiresAt);
+}
+
 export function amountMatchesTariff(payment, amountRub) {
   const currency = String(payment?.amount?.currency || '').toUpperCase();
   const value = Number(payment?.amount?.value || 0);
@@ -1017,7 +1041,7 @@ export async function verifyFirebaseIdToken(cfg, token) {
 
 // Unit keys are Firestore document ids chosen by clients. Legacy keys are short.
 const UNIT_KEY_RE = /^[A-Za-z0-9_\-Ѐ-ӿ]{3,120}$/;
-const UNIT_DATA_COLLECTIONS = ['devices', 'warehouse_points', 'stock_records', 'operation_records', 'inventory_items'];
+const UNIT_DATA_COLLECTIONS = ['devices', 'warehouse_points', 'stock_records', 'operation_records', 'inventory_items', 'requisitions', 'sync_tombstones'];
 
 // ---------------------------------------------------------------- admin session
 
@@ -1146,47 +1170,69 @@ const handlers = {
     if (!fighterId) return ctx.fail(400, 'MISSING_FIGHTER_ID');
 
     const now = Date.now();
-    const existing = normalizeFighter(await db.get(FIGHTERS, fighterId));
-    if (existing) {
-      const storedEmail = cleanEmail(existing.email);
-      const registeredAt = Number(existing.registeredAt || now);
-      if (storedEmail && email && storedEmail === email) {
-        // Profile metadata only. License fields are never accepted from a client.
-        await db.patch(FIGHTERS, fighterId, { callsign, unitName, unitKey, lastSeenAt: now, deviceModel });
-        return ctx.ok({ ok: true, existing: true, profile_updated: true, registered_at: registeredAt });
-      }
-      await db.patch(FIGHTERS, fighterId, { lastSeenAt: now, deviceModel });
-      return ctx.ok({ ok: true, existing: true, profile_updated: false, registered_at: registeredAt });
-    }
-
+    let activeChecked = false;
     let active = null;
-    if (email) {
-      try {
-        active = await activeLicenseByEmail(db, email, fighterId);
-      } catch (_) {
-        active = null;
+
+    const outcome = await withCommitRetry(async () => {
+      const doc = await db.get(FIGHTERS, fighterId);
+      const existing = normalizeFighter(doc);
+      const storedEmail = cleanEmail(existing?.email);
+      if (existing && storedEmail && email && storedEmail !== email) {
+        await db.patch(FIGHTERS, fighterId, { lastSeenAt: now, deviceModel });
+        return { existing: true, profileUpdated: false, registeredAt: Number(existing.registeredAt || 0), newlyRegistered: false };
       }
-    }
-    try {
-      await db.commit([db.write(FIGHTERS, fighterId, {
+      if (existing && existing.registeredAt > 0) {
+        if ((storedEmail && email && storedEmail === email) || (!storedEmail && email)) {
+          // Profile metadata only. License fields are never accepted from a client.
+          await db.patch(FIGHTERS, fighterId, {
+            callsign, unitName, unitKey, lastSeenAt: now, deviceModel,
+            ...(!storedEmail && email ? { email } : {})
+          });
+          return { existing: true, profileUpdated: true, registeredAt: existing.registeredAt, newlyRegistered: false };
+        }
+        await db.patch(FIGHTERS, fighterId, { lastSeenAt: now, deviceModel });
+        return { existing: true, profileUpdated: false, registeredAt: existing.registeredAt, newlyRegistered: false };
+      }
+
+      // First full registration (including completing a stub created earlier by
+      // email_code_verify or a pre-registration payment). Never erase committed licenses.
+      const targetEmail = storedEmail || email;
+      const hasCommittedLicense = Boolean(existing && (existing.licenseKey || existing.expiresAt > 0));
+      if (!hasCommittedLicense && targetEmail && !activeChecked) {
+        activeChecked = true;
+        try {
+          active = await activeLicenseByEmail(db, targetEmail, fighterId);
+        } catch (_) {
+          active = null;
+        }
+      }
+      const fields = {
         fighterId,
         callsign,
-        role: 'Старшина подразделения',
+        role: existing?.role || 'Старшина подразделения',
         unitName,
         unitKey,
-        email,
+        email: targetEmail,
         deviceModel,
         registeredAt: now,
         lastSeenAt: now,
-        licenseKey: active?.licenseKey || '',
-        expiresAt: active?.expiresAt || 0,
-        isProActive: isActive(active, now)
-      }, null)]);
-    } catch (error) {
-      // Registration may race the first paid entitlement. Never overwrite the
-      // fighter and erase its newly committed license fields.
-      if (commitConflict(error)) return ctx.ok({ ok: true, existing: true });
-      throw error;
+        ...(!hasCommittedLicense ? {
+          licenseKey: active?.licenseKey || '',
+          expiresAt: active?.expiresAt || 0,
+          isProActive: isActive(active, now)
+        } : {})
+      };
+      await db.commit([db.write(FIGHTERS, fighterId, fields, doc)]);
+      return { existing: false, profileUpdated: true, registeredAt: now, newlyRegistered: true };
+    });
+
+    if (!outcome.newlyRegistered) {
+      return ctx.ok({
+        ok: true,
+        existing: true,
+        profile_updated: outcome.profileUpdated,
+        registered_at: outcome.registeredAt
+      });
     }
     // Users coming from ≤3.5.0 already exist in the legacy registry: report
     // them as an upgrade, not as a brand-new registration.
@@ -1207,7 +1253,7 @@ const handlers = {
       '📅 <b>Время:</b> ' + escapeHtml(moscowTime(now)) + ' (МСК)\n' +
       '📱 <b>Платформа:</b> Android App (' + escapeHtml(deviceModel) + ')'
     );
-    return ctx.ok({ ok: true, existing: false, registered_at: now });
+    return ctx.ok({ ok: true, existing: false, registered_at: outcome.registeredAt });
   },
 
   async fighter_lookup(ctx) {
@@ -1237,6 +1283,10 @@ const handlers = {
     if (!fighterId) return ctx.fail(400, 'MISSING_FIGHTER_ID');
     if (!emailReady(cfg)) return ctx.fail(503, 'EMAIL_PROVIDER_UNAVAILABLE');
     if (!(await bindingAllows(ctx.env.AUTH_LIMITER, 'mail:' + ip))) return ctx.fail(429, 'RATE_LIMITED', { retry_after_seconds: 60 });
+
+    const existingFighter = normalizeFighter(await db.get(FIGHTERS, fighterId));
+    const storedEmail = cleanEmail(existingFighter?.email);
+    if (storedEmail && storedEmail !== email) return ctx.fail(403, 'FIGHTER_IDENTITY_MISMATCH');
 
     const id = await sha256Hex(email);
     const now = Date.now();
@@ -1275,8 +1325,9 @@ const handlers = {
       });
     } catch (error) {
       console.error('Code email error:', error?.message || error);
-      // The code was not delivered: let the user ask again right away.
-      await db.patch(EMAIL_CODES, id, { sentAt: 0 }).catch(() => {});
+      // Roll back the undelivered code and rate counters so it can neither be
+      // redeemed nor unfairly burn the user's cooldown/hourly quota.
+      await db.patch(EMAIL_CODES, id, { codeHash: '', expiresAt: 0, sentAt: 0, hourCount }).catch(() => {});
       return ctx.fail(503, 'EMAIL_PROVIDER_UNAVAILABLE', { reason: mailReason(error) });
     }
     return ctx.ok({ ok: true, expires_in_seconds: EMAIL_CODE_TTL_MS / 1000 });
@@ -1285,25 +1336,57 @@ const handlers = {
   // Registration: check the code; on success the e-mail is verified and a
   // welcome letter with the unit key is sent.
   async email_code_verify(ctx) {
-    const { body, db, cfg } = ctx;
+    const { body, db, cfg, ip } = ctx;
     const email = cleanEmail(body.email);
     const fighterId = cleanText(body.fighter_id, 100);
     const code = cleanText(body.code, 12).replace(/\D/g, '');
     if (!email || !fighterId || code.length !== 6) return ctx.fail(400, 'INVALID_CODE');
+    if (!(await bindingAllows(ctx.env.AUTH_LIMITER, 'mailverify:' + ip))) {
+      return ctx.fail(429, 'RATE_LIMITED', { retry_after_seconds: 60 });
+    }
+
+    const preFighter = normalizeFighter(await db.get(FIGHTERS, fighterId));
+    const preEmail = cleanEmail(preFighter?.email);
+    if (preEmail && preEmail !== email) return ctx.fail(403, 'FIGHTER_IDENTITY_MISMATCH');
 
     const id = await sha256Hex(email);
-    const rec = await db.get(EMAIL_CODES, id);
+    const expectedHash = await sha256Hex(`${code}|${email}|${fighterId}`);
     const now = Date.now();
-    if (!rec || Number(rec.expiresAt || 0) < now) return ctx.fail(410, 'CODE_EXPIRED');
-    if (Number(rec.attempts || 0) >= EMAIL_CODE_MAX_ATTEMPTS) return ctx.fail(429, 'TOO_MANY_ATTEMPTS');
-    const ok = rec.fighterId === fighterId &&
-      constantTimeEqual(await sha256Hex(`${code}|${email}|${fighterId}`), String(rec.codeHash || ''));
-    if (!ok) {
-      await db.patch(EMAIL_CODES, id, { attempts: Number(rec.attempts || 0) + 1 });
-      return ctx.fail(403, 'WRONG_CODE', { attempts_left: EMAIL_CODE_MAX_ATTEMPTS - Number(rec.attempts || 0) - 1 });
-    }
-    await db.remove(EMAIL_CODES, id);
-    await db.patch(FIGHTERS, fighterId, { fighterId, email, emailVerified: true, emailVerifiedAt: now });
+
+    // Optimistically validate and consume the OTP in a single version-guarded
+    // commit while keeping sentAt/hourStart/hourCount intact so quota cannot be bypassed.
+    const check = await withCommitRetry(async () => {
+      const rec = await db.get(EMAIL_CODES, id);
+      if (!rec || !rec.codeHash || Number(rec.expiresAt || 0) < now) {
+        if (rec && rec.codeHash) {
+          await db.commit([db.write(EMAIL_CODES, id, { codeHash: '', expiresAt: 0 }, rec)]);
+        }
+        return { fail: [410, 'CODE_EXPIRED'] };
+      }
+      const attempts = Number(rec.attempts || 0);
+      if (attempts >= EMAIL_CODE_MAX_ATTEMPTS) return { fail: [429, 'TOO_MANY_ATTEMPTS'] };
+      const ok = rec.fighterId === fighterId && constantTimeEqual(expectedHash, String(rec.codeHash || ''));
+      if (!ok) {
+        const nextAttempts = attempts + 1;
+        await db.commit([db.write(EMAIL_CODES, id, { attempts: nextAttempts }, rec)]);
+        return { fail: [403, 'WRONG_CODE', { attempts_left: Math.max(0, EMAIL_CODE_MAX_ATTEMPTS - nextAttempts) }] };
+      }
+      await db.commit([db.write(EMAIL_CODES, id, { codeHash: '', expiresAt: 0, usedAt: now }, rec)]);
+      return { ok: true };
+    });
+    if (check.fail) return ctx.fail(...check.fail);
+
+    const verifiedFighter = await withCommitRetry(async () => {
+      const fighterDoc = await db.get(FIGHTERS, fighterId);
+      const existing = normalizeFighter(fighterDoc);
+      const boundEmail = cleanEmail(existing?.email);
+      if (boundEmail && boundEmail !== email) return { mismatch: true };
+      await db.commit([db.write(FIGHTERS, fighterId, {
+        fighterId, email, emailVerified: true, emailVerifiedAt: now
+      }, fighterDoc)]);
+      return { mismatch: false };
+    });
+    if (verifiedFighter.mismatch) return ctx.fail(403, 'FIGHTER_IDENTITY_MISMATCH');
 
     const callsign = cleanText(body.callsign, 80);
     const unitKey = cleanText(body.unit_key, 120);
@@ -1497,13 +1580,16 @@ const handlers = {
     );
     await ctx.background(notice);
 
+    const licenses = await listWebUserLicenses(db, email).catch(() => []);
+
     return ctx.ok({
       ok: true,
       status: 'AUTHENTICATED',
       isNewUser,
       sessionToken,
       sessionExpiresAt,
-      user: publicWebUser(user)
+      user: publicWebUser(user),
+      licenses
     });
   },
 
@@ -1524,12 +1610,16 @@ const handlers = {
     const user = await db.get(WEB_USERS, String(session.userId || ''));
     if (!user) return ctx.fail(404, 'USER_NOT_FOUND');
 
-    await db.patch(WEB_SESSIONS, tokenHash, { lastSeenAt: now }).catch(() => {});
+    const [, licenses] = await Promise.all([
+      db.patch(WEB_SESSIONS, tokenHash, { lastSeenAt: now }).catch(() => {}),
+      listWebUserLicenses(db, user.email).catch(() => [])
+    ]);
     return ctx.ok({
       ok: true,
       status: 'AUTHENTICATED',
       sessionExpiresAt: Number(session.expiresAt),
-      user: publicWebUser(user)
+      user: publicWebUser(user),
+      licenses
     });
   },
 
@@ -1895,11 +1985,11 @@ const handlers = {
       let expiresAt;
       let licenseFields;
       if (isActive(existing, now) && existing.fighterId === fighterId) {
-        expiresAt = existing.expiresAt + days * DAY_MS;
+        expiresAt = Math.max(existing.expiresAt, Number(fighter.expiresAt || 0)) + days * DAY_MS;
         licenseFields = { expiresAt, status: 'ACTIVE' };
       } else {
         licenseKey = generateAdminLicenseKey();
-        expiresAt = now + days * DAY_MS;
+        expiresAt = Math.max(now, Number(fighter.expiresAt || 0)) + days * DAY_MS;
         licenseFields = {
           licenseKey, fighterId, callsign: cleanText(fighter.callsign, 80), email: cleanEmail(fighter.email),
           paymentId: '', amount: 0, activatedAt: now, expiresAt, durationDays: days,

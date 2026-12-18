@@ -80,10 +80,11 @@ class EmailVerificationService {
         }
     }
 
-    private fun mapError(json: JSONObject): EmailCodeResult {
+    internal fun mapError(json: JSONObject): EmailCodeResult {
         val retry = json.optInt("retry_after_seconds", 0)
         return when (json.optString("error")) {
             "INVALID_EMAIL" -> EmailCodeResult(false, "Проверьте адрес почты.")
+            "FIGHTER_IDENTITY_MISMATCH" -> EmailCodeResult(false, "Этот профиль уже привязан к другому Email.")
             "EMAIL_CODE_TOO_SOON" -> EmailCodeResult(false, "Код уже отправлен. Повторно — через $retry с.", retryAfterSeconds = retry)
             "EMAIL_CODE_HOURLY_LIMIT" -> EmailCodeResult(false, "Слишком много писем за час. Попробуйте позже.", retryAfterSeconds = retry)
             "RATE_LIMITED" -> EmailCodeResult(false, "Слишком часто. Подождите минуту.", retryAfterSeconds = retry)

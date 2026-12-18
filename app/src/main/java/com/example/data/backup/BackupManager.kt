@@ -17,7 +17,11 @@ import java.util.Locale
  * (в папку приложения). Восстановление заменяет складские данные целиком, но перед этим
  * сохраняет страховочную копию текущих.
  */
-class BackupManager(private val context: Context, private val dao: KapterkaDao) {
+class BackupManager(
+    private val context: Context,
+    private val dao: KapterkaDao,
+    private val ensureCloudAccess: suspend (String) -> Unit = {}
+) {
 
     private val prefs = context.getSharedPreferences("kapterka_backup_prefs", Context.MODE_PRIVATE)
 
@@ -83,6 +87,8 @@ class BackupManager(private val context: Context, private val dao: KapterkaDao) 
         val key = unitKey()
         if (key.isEmpty()) return Result.failure(IllegalStateException("Сначала подключите общий учёт (код подразделения)"))
         if (com.example.data.sync.isSyncPaused(context)) return Result.failure(IllegalStateException(com.example.data.sync.PAUSED_MESSAGE))
+        val access = runCatching { ensureCloudAccess(key) }
+        if (access.isFailure) return Result.failure(access.exceptionOrNull()!!)
         return cloud.upload(key, buildJson(now), now).onSuccess {
             prefs.edit().putLong("last_cloud_backup", now).apply()
         }
@@ -93,6 +99,7 @@ class BackupManager(private val context: Context, private val dao: KapterkaDao) 
         val key = unitKey()
         if (key.isEmpty()) error("Сначала подключите общий учёт (код подразделения)")
         if (com.example.data.sync.isSyncPaused(context)) error(com.example.data.sync.PAUSED_MESSAGE)
+        ensureCloudAccess(key)
         val backup = cloud.download(key).getOrThrow() ?: error("В облаке ещё нет копии этого подразделения")
         withContext(Dispatchers.IO) { restoreFromText(backup.json) } to backup.createdAt
     }
