@@ -120,7 +120,7 @@ data class GuideStep(
 fun UserManualDialog(
     onDismiss: () -> Unit,
     onOpenSyncDialog: (() -> Unit)? = null,
-    profileMode: com.example.data.model.WorkspaceProfileMode = com.example.data.model.WorkspaceProfileMode.MILITARY
+    profileMode: com.example.data.model.WorkspaceProfileMode = com.example.data.model.WorkspaceProfileMode.CIVILIAN
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryIndex by remember { mutableIntStateOf(0) }
@@ -653,7 +653,7 @@ fun UserManualDialog(
                         item {
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "Разработчик: Васев Алексей Евгеньевич • Каптёрка PRO v${com.example.BuildConfig.VERSION_NAME}",
+                                text = "Разработчик: Васев Алексей Евгеньевич • Склад PRO v${com.example.BuildConfig.VERSION_NAME}",
                                 color = TacticalTextMuted,
                                 fontSize = 10.sp,
                                 fontFamily = FontFamily.Monospace,

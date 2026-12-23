@@ -435,7 +435,7 @@ object ExcelExportHelper {
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.MediaColumns.MIME_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Каптерка")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Склад PRO")
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
                 val resolver = context.contentResolver
@@ -452,7 +452,7 @@ object ExcelExportHelper {
                 // Android 7-9: also save a durable copy in app-scoped Downloads without requiring legacy storage permission
                 val extDownloads = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
                 if (extDownloads != null) {
-                    val appFolder = File(extDownloads, "Каптерка").apply { mkdirs() }
+                    val appFolder = File(extDownloads, "Склад PRO").apply { mkdirs() }
                     FileOutputStream(File(appFolder, fileName)).use { fos ->
                         fos.write(bytes)
                         fos.flush()

@@ -143,7 +143,7 @@ fun MoreSettingsScreen(
     onRestoreCloudBackup: () -> Unit = {},
     isDarkTheme: Boolean = true,
     onToggleTheme: () -> Unit = {},
-    workspaceProfileMode: WorkspaceProfileMode = WorkspaceProfileMode.MILITARY,
+    workspaceProfileMode: WorkspaceProfileMode = WorkspaceProfileMode.CIVILIAN,
     @Suppress("UNUSED_PARAMETER") onSwitchProfileMode: (WorkspaceProfileMode) -> Unit = {},
     onImportTemplateCatalog: (WorkspaceProfileMode) -> Unit = {},
     onOpenProfileSelection: () -> Unit = {},
@@ -692,7 +692,7 @@ fun MoreSettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isPro) "Каптёрка PRO активна" else "Лицензия PRO",
+                                text = if (isPro) "Склад PRO активна" else "Лицензия PRO",
                                 color = TacticalTextPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold

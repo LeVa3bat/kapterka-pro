@@ -1127,7 +1127,7 @@ async function processYooKassaPayment() {
     schedulePaymentCheck(3500);
     trackYm('reachGoal', 'initiate_yookassa_payment', { plan: plan.ym, amount: plan.price });
     if (typeof window.gtag === 'function') {
-      try { window.gtag('event', 'begin_checkout', { value: plan.price, currency: 'RUB', items: [{ item_name: 'Лицензия Каптёрка Про (' + plan.label + ')', price: plan.price, quantity: 1 }] }); } catch (_) {}
+      try { window.gtag('event', 'begin_checkout', { value: plan.price, currency: 'RUB', items: [{ item_name: 'Лицензия Склад PRO (' + plan.label + ')', price: plan.price, quantity: 1 }] }); } catch (_) {}
     }
     if (paymentWindow && !paymentWindow.closed) paymentWindow.location.replace(confirmationUrl);
     else window.location.href = confirmationUrl;
@@ -1542,7 +1542,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const delivered = await sendTelegramNotification(
-        `✉️ <b>Новое обращение с сайта «Каптёрка PRO»</b>\n\n` +
+        `✉️ <b>Новое обращение с сайта «Склад PRO»</b>\n\n` +
         `👤 <b>От кого:</b> ${escapeTelegramHtml(name)}\n` +
         `📞 <b>Связь:</b> ${escapeTelegramHtml(info)}\n` +
         `💬 <b>Вопрос:</b>\n${escapeTelegramHtml(msg)}\n\n` +
@@ -1607,16 +1607,16 @@ window.addEventListener('popstate', restoreTabFromLocation);
 // SCREENSHOT LIGHTBOX
 // Lightbox modal opener
 const SCREENSHOT_GALLERY = [
-  { src: 'screens/36-2-dashboard.jpg', title: 'Главная · Тёмная 3D — Склады, раздельный баланс и 4 операции', alt: 'Каптёрка PRO 4.0.0 — Главная в тёмной 3D-теме' },
-  { src: 'screens/40-military-light.jpg', title: 'Главная · Светлая 3D — Контрастная дневная тема (Воинский профиль)', alt: 'Каптёрка PRO 4.0.0 — Главная в светлой 3D-теме' },
-  { src: 'screens/40-splash.jpg', title: '3D-заставка 4.0.0 — Мгновенный запуск и фирменная 3D-эмблема', alt: 'Каптёрка PRO 4.0.0 — Живая 3D-заставка' },
-  { src: 'screens/40-profiles.jpg', title: '3 профиля складов — Гражданский (64 поз.), Воинский или Пустой', alt: 'Каптёрка PRO 4.0.0 — Выбор стартового профиля' },
-  { src: 'screens/40-catalog.jpg', title: 'Каталог 64 поз. — 8 категорий инструмента, ТМЦ и расходников', alt: 'Каптёрка PRO 4.0.0 — Каталог 64 позиции' },
-  { src: 'screens/36-4-requests.jpg', title: 'Заявки Live — Новая → Сборка → Собрана → Выдана со звуком', alt: 'Каптёрка PRO 4.0.0 — Заявки' },
-  { src: 'screens/36-5-journal.jpg', title: 'Журнал — Операции по дням и за выбранный период', alt: 'Каптёрка PRO 4.0.0 — Журнал' },
-  { src: 'screens/36-6-unit-qr.jpg', title: 'Подключение по QR — Второй телефон за 5 секунд', alt: 'Каптёрка PRO 4.0.0 — Подключение по QR' },
-  { src: 'screens/40-m11.jpg', title: 'Excel М-11 / МБ-7 / Ф-8 — Готовые печатные формы формата А4', alt: 'Каптёрка PRO 4.0.0 — Отчёты Excel' },
-  { src: 'screens/36-7-pro.jpg', title: 'Тарифы PRO — 30 / 90 / 365 дней через ЮKassa и ключ на Email', alt: 'Каптёрка PRO 4.0.0 — PRO' }
+  { src: 'screens/36-2-dashboard.jpg', title: 'Главная · Тёмная 3D — Склады, раздельный баланс и 4 операции', alt: 'Склад PRO — Главная в тёмной 3D-теме' },
+  { src: 'screens/40-military-light.jpg', title: 'Главная · Светлая 3D — Контрастная дневная тема для склада', alt: 'Склад PRO — Главная в светлой 3D-теме' },
+  { src: 'screens/40-splash.jpg', title: '3D-заставка — Мгновенный запуск и фирменная 3D-эмблема', alt: 'Склад PRO — Живая 3D-заставка' },
+  { src: 'screens/40-profiles.jpg', title: 'Быстрый старт — Каталог 64 поз. (СТО/мастерская) или пустой склад', alt: 'Склад PRO — Выбор стартового профиля' },
+  { src: 'screens/40-catalog.jpg', title: 'Каталог 64 поз. — 8 категорий инструмента, ТМЦ и расходников', alt: 'Склад PRO — Каталог 64 позиции' },
+  { src: 'screens/36-4-requests.jpg', title: 'Заявки Live — Новая → Сборка → Собрана → Выдана со звуком', alt: 'Склад PRO — Заявки' },
+  { src: 'screens/36-5-journal.jpg', title: 'Журнал — Операции по дням и за выбранный период', alt: 'Склад PRO — Журнал' },
+  { src: 'screens/36-6-unit-qr.jpg', title: 'Подключение по QR — Второй телефон за 5 секунд', alt: 'Склад PRO — Подключение по QR' },
+  { src: 'screens/40-m11.jpg', title: 'Excel М-11 / МБ-7 / МБ-8 — Готовые печатные формы формата А4', alt: 'Склад PRO — Отчёты Excel' },
+  { src: 'screens/36-7-pro.jpg', title: 'Тарифы PRO — 30 / 90 / 365 дней через ЮKassa и ключ на Email', alt: 'Склад PRO — PRO' }
 ];
 let screenshotGalleryIndex = 0;
 let previewGalleryIndex = 0;
@@ -1853,7 +1853,7 @@ function trackApkDownload(source) {
   const placement = String(source || 'direct').slice(0, 40);
   trackSiteAction('apk_download', { source: placement });
   const version = window.KAPTERKA_RELEASE?.versionName;
-  showToast('📥 Открыта ссылка на APK «Каптёрка PRO' + (version ? ' ' + version : '') + '».');
+  showToast('📥 Открыта ссылка на APK «Склад PRO' + (version ? ' ' + version : '') + '».');
 }
 
 function installSiteFunnelTracking() {

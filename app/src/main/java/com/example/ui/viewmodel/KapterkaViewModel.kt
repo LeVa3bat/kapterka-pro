@@ -60,9 +60,14 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
 
     private val prefs = application.getSharedPreferences("kapterka_app_prefs", android.content.Context.MODE_PRIVATE)
 
-    // Path A Workspace Profile (MILITARY / CIVILIAN / EMPTY)
+    // Path A Workspace Profile (CIVILIAN / EMPTY / legacy MILITARY compatibility)
     private val _workspaceProfileMode = MutableStateFlow(
-        com.example.data.model.WorkspaceProfileMode.fromCode(prefs.getString("workspace_profile_mode", null))
+        run {
+            val savedCode = prefs.getString("workspace_profile_mode", null)
+            val chosen = prefs.getBoolean("workspace_profile_chosen", false)
+            if (savedCode == null && !chosen) com.example.data.model.WorkspaceProfileMode.CIVILIAN
+            else com.example.data.model.WorkspaceProfileMode.fromCode(savedCode)
+        }
     )
     val workspaceProfileMode: StateFlow<com.example.data.model.WorkspaceProfileMode> = _workspaceProfileMode.asStateFlow()
 
@@ -916,7 +921,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 licenseKey = curLicense.licenseKey.ifEmpty { curLicense.lastSavedKey },
                 isProActive = curLicense.isProActive,
                 expiresAt = if (curLicense.isProActive) System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L) else 0L,
-                role = "Старшина подразделения",
+                role = if (_workspaceProfileMode.value.isMilitary) "Старшина подразделения" else "Кладовщик",
                 onServerRegisteredAt = { regAt -> licenseManager.syncServerDemoStartTime(regAt) }
             )
 
@@ -972,7 +977,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 licenseKey = curLicense.licenseKey.ifEmpty { curLicense.lastSavedKey },
                 isProActive = curLicense.isProActive,
                 expiresAt = if (curLicense.isProActive) System.currentTimeMillis() + (curLicense.daysRemaining.toLong() * 86400000L) else 0L,
-                role = "Старшина подразделения"
+                role = if (_workspaceProfileMode.value.isMilitary) "Старшина подразделения" else "Кладовщик"
             )
             
             val (_, msg) = repository.triggerCloudSync()

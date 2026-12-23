@@ -92,7 +92,7 @@ object BackupCodec {
     fun decode(text: String): BackupSnapshot {
         try {
             val root = JSONObject(text)
-            if (root.optString("format") != FORMAT) throw BackupFormatException("Это не файл копии Каптёрки")
+            if (root.optString("format") != FORMAT) throw BackupFormatException("Это не файл копии Склад PRO")
             if (root.optInt("version", 0) > VERSION) {
                 throw BackupFormatException("Копия сделана более новой версией приложения. Обновите приложение")
             }
@@ -146,7 +146,7 @@ object BackupCodec {
         } catch (e: BackupFormatException) {
             throw e
         } catch (e: Exception) {
-            throw BackupFormatException("Файл повреждён или это не копия Каптёрки")
+            throw BackupFormatException("Файл повреждён или это не копия Склад PRO")
         }
     }
 }

@@ -75,7 +75,7 @@ fun CommunityLinksCard(modifier: Modifier = Modifier) {
     )
     val publicShares = listOf(
         PublicShareLink("Поделиться пустым шаблоном", "Бесплатный пустой шаблон учёта для небольшой мастерской: Excel и PDF.", AppLinks.EMPTY_TEMPLATE),
-        PublicShareLink("Посоветовать приложение", "Каптёрка ПРО — учёт имущества и остатков на Android.", AppLinks.RECOMMEND_APP)
+        PublicShareLink("Посоветовать приложение", "Склад PRO — учёт склада, инструмента и остатков на Android без интернета.", AppLinks.RECOMMEND_APP)
     )
     Column(
         modifier = modifier

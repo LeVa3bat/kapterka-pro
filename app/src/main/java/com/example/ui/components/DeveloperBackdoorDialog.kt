@@ -123,7 +123,7 @@ data class DeveloperDiagnosticsSnapshot(
     }
 
     fun toSupportReport(): String = buildString {
-        appendLine("Каптёрка PRO — диагностический отчёт")
+        appendLine("Склад PRO — диагностический отчёт")
         appendLine("Версия: $appVersion ($versionCode)")
         appendLine("Package: $applicationId")
         appendLine("Room DB: v$databaseVersion")

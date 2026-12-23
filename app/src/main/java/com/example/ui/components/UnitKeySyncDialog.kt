@@ -374,7 +374,7 @@ fun rememberQrScanLauncher(onInvite: (UnitQr.Invite) -> Unit): () -> Unit {
         val contents = result?.contents ?: return@rememberLauncherForActivityResult
         val invite = UnitQr.parse(contents)
         if (invite == null) {
-            Toast.makeText(context, "Это не QR-код «Каптёрка ПРО»", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, "Это не QR-код «Склад PRO»", Toast.LENGTH_LONG).show()
         } else {
             onInvite(invite)
         }
@@ -571,9 +571,9 @@ private fun copyToClipboard(context: Context, text: String) {
     Toast.makeText(context, "Ключ скопирован", Toast.LENGTH_SHORT).show()
 }
 
-private fun shareKey(context: Context, unitKey: String, unitName: String, isMilitary: Boolean = true) {
+private fun shareKey(context: Context, unitKey: String, unitName: String, isMilitary: Boolean = false) {
     val target = if (isMilitary) "подразделению" else "складу"
-    val text = "Подключение к $target «$unitName» в «Каптёрка ПРО»:\n" +
+    val text = "Подключение к $target «$unitName» в «Склад PRO»:\n" +
         "ключ $unitKey\n\nУстановить приложение: https://kapterka-pro.ru/"
     runCatching {
         context.startActivity(

@@ -81,7 +81,7 @@ fun DemoBanner(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "Каптёрка ПРО активна",
+                        text = "Склад PRO активна",
                         color = TacticalProBannerText,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,

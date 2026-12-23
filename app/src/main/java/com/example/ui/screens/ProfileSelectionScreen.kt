@@ -42,6 +42,9 @@ fun ProfileSelectionScreen(
 ) {
     var selected by remember(initialSelection) { mutableStateOf(initialSelection) }
     var applyStarterSet by remember(isReconfigureMode) { mutableStateOf(true) }
+    var showSpecialModes by remember(isReconfigureMode, initialSelection) {
+        mutableStateOf(isReconfigureMode && initialSelection == WorkspaceProfileMode.MILITARY)
+    }
 
     Column(
         modifier = Modifier
@@ -124,8 +127,8 @@ fun ProfileSelectionScreen(
         ProfileOptionCard(
             mode = WorkspaceProfileMode.CIVILIAN,
             selected = selected == WorkspaceProfileMode.CIVILIAN,
-            title = "Гражданский склад / Мастерская",
-            subtitle = "Универсальный учёт инструмента, расходников, СИЗ и ТМЦ",
+            title = "Склад, мастерская, СТО",
+            subtitle = "Готовый справочник инструмента, запчастей, СИЗ и ТМЦ",
             description = "Готовый справочник (64 позиции в 8 категориях), 3 склада и официальные бланки: накладная М-11 / ТОРГ-13, ведомость выдачи МБ-7, акт МБ-8.",
             chips = listOf("64 позиции", "8 категорий", "М-11 / МБ-7 / МБ-8"),
             icon = Icons.Rounded.Build,
@@ -133,20 +136,6 @@ fun ProfileSelectionScreen(
             accentBg = TacticalEmeraldDark,
             onClick = { selected = WorkspaceProfileMode.CIVILIAN },
             testTag = "profile_option_civilian"
-        )
-
-        ProfileOptionCard(
-            mode = WorkspaceProfileMode.MILITARY,
-            selected = selected == WorkspaceProfileMode.MILITARY,
-            title = "Воинский учёт / Подразделение",
-            subtitle = "Штатные службы МТО и уставная отчётность МО РФ",
-            description = "Полный каталог по службам (РАВ, БПЛА, Связь, Вещевая, ГСМ, Мед), КЗ и точки, точные бланки Форма № 8 (ОКУД 6002203) и Форма № 18 (ОКУД 0504042).",
-            chips = listOf("Все службы", "Форма № 8", "Форма № 18"),
-            icon = Icons.Rounded.MilitaryTech,
-            accent = TacticalGold,
-            accentBg = TacticalGoldDark,
-            onClick = { selected = WorkspaceProfileMode.MILITARY },
-            testTag = "profile_option_military"
         )
 
         ProfileOptionCard(
@@ -162,6 +151,36 @@ fun ProfileSelectionScreen(
             onClick = { selected = WorkspaceProfileMode.EMPTY },
             testTag = "profile_option_empty"
         )
+
+        if (isReconfigureMode) {
+            if (!showSpecialModes) {
+                TextButton(
+                    onClick = { showSpecialModes = true },
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) {
+                    Text(
+                        text = "Специальные формы (Ф-8 / Ф-18)",
+                        color = TacticalTextMuted,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            } else {
+                ProfileOptionCard(
+                    mode = WorkspaceProfileMode.MILITARY,
+                    selected = selected == WorkspaceProfileMode.MILITARY,
+                    title = "Воинский учёт / Подразделение",
+                    subtitle = "Штатные службы МТО и уставная отчётность МО РФ",
+                    description = "Полный каталог по службам (РАВ, БПЛА, Связь, Вещевая, ГСМ, Мед), КЗ и точки, точные бланки Форма № 8 (ОКУД 6002203) и Форма № 18 (ОКУД 0504042).",
+                    chips = listOf("Все службы", "Форма № 8", "Форма № 18"),
+                    icon = Icons.Rounded.MilitaryTech,
+                    accent = TacticalGold,
+                    accentBg = TacticalGoldDark,
+                    onClick = { selected = WorkspaceProfileMode.MILITARY },
+                    testTag = "profile_option_military"
+                )
+            }
+        }
 
         if (isReconfigureMode) {
             Row(

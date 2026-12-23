@@ -123,7 +123,7 @@ fun PersonalLicenseDialog(
     onResendEmailKey: (String) -> Unit = {},
     @Suppress("UNUSED_PARAMETER") onResetLicense: () -> Unit = {},
     onDismiss: () -> Unit,
-    profileMode: com.example.data.model.WorkspaceProfileMode = com.example.data.model.WorkspaceProfileMode.MILITARY
+    profileMode: com.example.data.model.WorkspaceProfileMode = com.example.data.model.WorkspaceProfileMode.CIVILIAN
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -204,7 +204,7 @@ fun PersonalLicenseDialog(
                         else -> {
                             PulsingBadge()
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("Каптёрка PRO", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Склад PRO", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                             Text(
                                 if (licenseStatus.isDemoActive) {
                                     "Демо: осталось ${licenseStatus.demoDaysLeft} дн. • далее 1 склад и 15 позиций"

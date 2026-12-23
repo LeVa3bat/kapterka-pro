@@ -24,7 +24,7 @@ data class EmailConfig(
     val smtpPort: Int = 0,
     val smtpUser: String = "",
     val smtpPass: String = "",
-    val senderName: String = "Каптёрка ПРО",
+    val senderName: String = "Склад PRO",
     val senderEmail: String = ""
 )
 
@@ -76,11 +76,11 @@ object EmailDeliveryService {
         days: Int = 30
     ): Pair<String, String> {
         val dateStr = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date())
-        val subject = "Ваш персональный лицензионный ключ «Каптёрка ПРО» ($days дней)"
+        val subject = "Ваш персональный лицензионный ключ «Склад PRO» ($days дней)"
         val bodyText = """
             Здравствуйте, $callsign!
 
-            Ваш лицензионный ключ «Каптёрка ПРО»:
+            Ваш лицензионный ключ «Склад PRO»:
             $licenseKey
 
             Срок действия: $days суток.
