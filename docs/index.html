@@ -166,6 +166,7 @@
 
   <link rel="preload" as="font" type="font/woff2" href="fonts/plex-sans-600-cyrillic.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="fonts/plex-sans-400-cyrillic.woff2" crossorigin>
+  <link rel="preload" as="image" href="screens/36-2-dashboard-preview.webp" fetchpriority="high">
   <!-- Собрано из style.css, tabs_and_cabinet.css, site36.css и landing.css -->
   <link rel="stylesheet" href="site.bundle.min.css?v=20261205b">
 
@@ -351,7 +352,7 @@
 
               <!-- Desktop instant QR (hidden on mobile) -->
               <div class="hero-desktop-qr" aria-label="QR-код для открытия установки на телефоне">
-                <img src="screens/qr-download.png" alt="QR-код для быстрой установки Склад PRO на Android" width="84" height="84" decoding="async">
+                <img src="screens/qr-download.png" alt="QR-код для быстрой установки Склад PRO на Android" width="84" height="84" loading="lazy" decoding="async">
                 <div>
                   <strong>Открыть на телефоне по QR</strong>
                   <small>Наведите камеру смартфона — сразу откроется установка на Android без переноса APK с компьютера.</small>
@@ -382,7 +383,7 @@
                     width="540"
                     height="1170"
                     fetchpriority="high"
-                    decoding="async">
+                    decoding="sync">
                 </div>
               </div>
               <div class="k3d-screen-pills" role="group" aria-label="Переключить экран смартфона">
