@@ -1,0 +1,23 @@
+{
+  "versionName": "4.0.2",
+  "versionCode": 42,
+  "packageName": "com.aistudio.kapterka.jmwqve",
+  "minSdk": 24,
+  "signerSha256": "843a7e883914f3a7a5a7665ff07b2e8c43da87a24ee4dc35e1600758aee73cb9",
+  "apkSize": 5809075,
+  "apkSha256": "402bbc02324e9af1211e3e0b87a9c4b68cead0df1e42bfefab0ff9f1eceb1b35",
+  "sourceCommit": "a05e1d89188864b7f85e7f58624f493361c08a49",
+  "sourceRef": "work/release-4.0.2",
+  "workflowCommit": "29866ba358456d9068bc06a1604b240ddf15801c",
+  "builtAt": "2026-12-23T06:28:58.423Z",
+  "workflowRunId": "51265899974",
+  "workflowRunAttempt": "1",
+  "verification": {
+    "aapt": true,
+    "apksigner": true,
+    "sha256": true,
+    "sourceCommit": true
+  },
+  "releaseWorkflowUrl": "https://github.com/LeVa3bat/kapterka-pro/actions/runs/51265899974",
+  "physicalDeviceUpgradeTested": false
+}
