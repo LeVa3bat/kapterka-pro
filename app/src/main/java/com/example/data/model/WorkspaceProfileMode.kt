@@ -12,7 +12,7 @@ enum class WorkspaceProfileMode(
 ) {
     CIVILIAN(
         code = "civilian",
-        titleRu = "Гражданский склад / Мастерская",
+        titleRu = "Склад / Мастерская / СТО",
         shortBadge = "Мастерская",
         subtitleRu = "Инструмент, расходники, СИЗ, крепёж, М-11 / ТОРГ-13 / МБ-7 / МБ-8"
     ),

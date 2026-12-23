@@ -1,4 +1,4 @@
-/* Каптёрка PRO 4.0.0 — переключатель аудитории (civil/mil), экраны смартфона, профили и компактный симулятор склада. */
+/* Склад PRO — переключатель сценариев (civil/warehouse), экраны смартфона, профили и симулятор склада. */
 (function () {
   var AUDIENCE_MODES = {
     civil: {
@@ -11,33 +11,33 @@
         { strong: 'QR за 5 сек', small: 'Заявки и возврат' }
       ],
       screens: [
-        { src: 'screens/36-2-dashboard-preview.webp', label: '📦 Склад', alt: 'Каптёрка PRO — главный экран склада, остатки по единицам и быстрые операции' },
-        { src: 'screens/40-catalog-preview.webp', label: '🛠️ Каталог (64)', alt: 'Каптёрка PRO — готовый каталог 64 позиций инструмента и расходников' },
-        { src: 'screens/36-4-requests-preview.webp', label: '📋 Заявки', alt: 'Каптёрка PRO — заявки между телефонами в реальном времени' },
-        { src: 'screens/40-m11-preview.webp', label: '📊 М-11 / МБ-7', alt: 'Каптёрка PRO — выгрузка накладной М-11 и ведомости МБ-7 в Excel' },
-        { src: 'screens/36-6-unit-qr-preview.webp', label: '🔗 QR-связь', alt: 'Каптёрка PRO — подключение второго телефона по QR-коду за 5 секунд' }
+        { src: 'screens/36-2-dashboard-preview.webp', label: '📦 Склад', alt: 'Склад PRO — главный экран склада, остатки по единицам и быстрые операции' },
+        { src: 'screens/40-catalog-preview.webp', label: '🛠️ Каталог (64)', alt: 'Склад PRO — готовый каталог 64 позиций инструмента и расходников' },
+        { src: 'screens/36-4-requests-preview.webp', label: '📋 Заявки', alt: 'Склад PRO — заявки между телефонами в реальном времени' },
+        { src: 'screens/40-m11-preview.webp', label: '📊 М-11 / МБ-7', alt: 'Склад PRO — выгрузка накладной М-11 и ведомости МБ-7 в Excel' },
+        { src: 'screens/36-6-unit-qr-preview.webp', label: '🔗 QR-связь', alt: 'Склад PRO — подключение второго телефона по QR-коду за 5 секунд' }
       ],
       personaIndex: 0,
       ledgerPreset: 'workshop'
     },
-    mil: {
-      titleMain: 'Учёт имущества подразделения на телефоне — ',
-      titleAccent: 'офлайн, Ф-8 и Ф-18',
-      lead: 'Службы МТО (РАВ, БПЛА, Связь, Вещевая, ГСМ, Мед), КЗ и точки, выдача и возврат по фамилиям, заявки по QR и готовые Форма № 8 (ОКУД 6002203) и Форма № 18 (ОКУД 0504042) в Excel за 1 секунду.',
+    warehouse: {
+      titleMain: 'Склад, стройка и производство — ',
+      titleAccent: 'порядок с телефона',
+      lead: 'Несколько складов, объектов и бригад в одном приложении: перемещения М-11 / ТОРГ-13, выдача СИЗ и инструмента по МБ-7, акты списания МБ-8 и общий доступ по QR.',
       chips: [
         { strong: 'Офлайн SQLite', small: 'Без Google · Huawei · Android 7+' },
-        { strong: 'Excel за 1 сек', small: 'Форма № 8 · Форма № 18' },
-        { strong: 'Службы МТО', small: 'КЗ и точки · QR за 5 сек' }
+        { strong: 'Excel за 1 сек', small: 'М-11 · ТОРГ-13 · МБ-8' },
+        { strong: 'Объекты и цеха', small: 'Общий склад по QR' }
       ],
       screens: [
-        { src: 'screens/40-military-light-preview.webp', label: '🪖 МТО', alt: 'Каптёрка PRO — склад подразделения и службы МТО в светлой теме' },
-        { src: 'screens/36-8-form8-preview.webp', label: '📊 Ф-8', alt: 'Каптёрка PRO — раздаточная ведомость Форма № 8 (ОКУД 6002203) в Excel' },
-        { src: 'screens/36-4-requests-preview.webp', label: '📋 Заявки', alt: 'Каптёрка PRO — заявки между КЗ и точками в реальном времени' },
-        { src: 'screens/36-6-unit-qr-preview.webp', label: '🔗 QR-связь', alt: 'Каптёрка PRO — подключение второго телефона по QR-коду' },
-        { src: 'screens/36-5-journal-preview.webp', label: '🧾 Журнал', alt: 'Каптёрка PRO — журнал операций выдачи и возврата' }
+        { src: 'screens/40-military-light-preview.webp', label: '☀️ Светлая', alt: 'Склад PRO — главный экран склада в светлой 3D-теме' },
+        { src: 'screens/40-m11-preview.webp', label: '📊 М-11 / МБ-7', alt: 'Склад PRO — накладная М-11 и ведомость МБ-7 в Excel' },
+        { src: 'screens/36-4-requests-preview.webp', label: '📋 Заявки', alt: 'Склад PRO — заявки между складами и объектами в реальном времени' },
+        { src: 'screens/36-6-unit-qr-preview.webp', label: '🔗 QR-связь', alt: 'Склад PRO — подключение второго телефона по QR-коду' },
+        { src: 'screens/36-5-journal-preview.webp', label: '🧾 Журнал', alt: 'Склад PRO — журнал операций выдачи и возврата' }
       ],
       personaIndex: 1,
-      ledgerPreset: 'unit'
+      ledgerPreset: 'site'
     }
   };
 
@@ -94,8 +94,8 @@
   var personas = [
     {
       img: 'screens/40-catalog-preview.webp',
-      tag: 'Профиль № 1 • Гражданский склад / Мастерская / СТО (64 позиции)',
-      head: 'Мастерская, СТО, бригада и гражданский склад',
+      tag: 'Профиль № 1 • Мастерская / СТО (64 позиции)',
+      head: 'Мастерская, СТО, бригада и небольшой склад',
       desc: 'Готовый справочник на 64 позиции в 8 категориях (электроинструмент, ручной инструмент, расходники, крепёж, СИЗ, электрика, ГСМ, оборудование), отдельная кнопка «Возврат» и бланки М-11, МБ-7, МБ-8.',
       list: [
         'Накладная М-11 (ОКУД 0315006) / ТОРГ-13, ведомость выдачи на руки МБ-7 (ОКУД 0320003) и акт списания МБ-8 в Excel',
@@ -105,23 +105,23 @@
     },
     {
       img: 'screens/40-military-light-preview.webp',
-      tag: 'Профиль № 2 • Подразделение (Ф-8 / Ф-18 · службы МТО)',
-      head: 'Склад подразделения, КЗ и службы МТО',
-      desc: 'Готовый справочник по службам (РАВ, БПЛА, Связь, Вещевая, ГСМ, Мед), КЗ и передовые точки, печатные формы с грифом «УТВЕРЖДАЮ» и кодами ОКУД.',
+      tag: 'Склад, стройка и цех • Светлая и тёмная 3D-темы',
+      head: 'Несколько складов, объектов и бригад',
+      desc: 'Контрастная дневная тема для яркого света на объекте и складе: быстрый учёт материалов, кабеля, спецодежды и инструмента с контролем остатков.',
       list: [
-        'Точная Раздаточная ведомость Форма № 8 (ОКУД 6002203, Приказ МО РФ № 139) и Книга учёта Форма № 18 (ОКУД 0504042)',
+        'Накладные перемещения М-11 / ТОРГ-13, ведомость выдачи СИЗ МБ-7 и акт списания МБ-8 в формате А4',
         'Мгновенная синхронизация заявок между телефонами по QR: Новая → Сборка → Собрана → Выдана',
         'Работает без интернета и Google-сервисов; при обновлении поверх база на телефоне сохраняется'
       ]
     },
     {
       img: 'screens/40-profiles-preview.webp',
-      tag: 'Профиль № 3 • Чистый лист с нуля',
+      tag: 'Профиль № 2 • Чистый лист с нуля',
       head: 'Пустой склад — всё на ваше усмотрение',
       desc: 'Один «Основной склад» и 0 навязанных карточек или категорий. Соберите свою структуру за пару минут — ничего лишнего перед глазами.',
       list: [
         'Свои названия складов, цехов, стеллажей, машин и категорий имущества',
-        'В любой момент можно переключить набор бланков (гражданские / военные) или загрузить готовый справочник',
+        'В любой момент можно дополнить готовым каталогом из 64 позиций',
         'Резервная копия в файл — база Room/SQLite всегда хранится локально на вашем телефоне'
       ]
     },
@@ -184,19 +184,19 @@
   if (root && journal && resetBtn) {
     var PRESETS = {
       workshop: {
-        caption: 'Склад «Мастерская № 1» · Гражданский профиль (пример)',
+        caption: 'Склад «Мастерская № 1» (пример)',
         items: [
           { name: 'Перфоратор SDS-Plus', unit: 'шт.', qty: 6 },
           { name: 'Диски отрезные 125 мм', unit: 'уп.', qty: 35 },
           { name: 'Краги сварочные', unit: 'пар', qty: 24 }
         ]
       },
-      unit: {
-        caption: 'Склад подразделения (КЗ) · Военный профиль (пример)',
+      site: {
+        caption: 'Объект «Стройка / Цех № 2» (пример)',
         items: [
-          { name: 'Рукавицы утеплённые', unit: 'пар', qty: 42 },
-          { name: 'Спальный мешок', unit: 'шт.', qty: 18 },
-          { name: 'Тушёнка говяжья', unit: 'банок', qty: 240 }
+          { name: 'Кабель ВВГнг 3×2.5', unit: 'м', qty: 120 },
+          { name: 'Саморезы по металлу', unit: 'уп.', qty: 18 },
+          { name: 'Перчатки рабочие ХБ', unit: 'пар', qty: 60 }
         ]
       }
     };
@@ -356,9 +356,9 @@
     updateUnitSummary();
   }
 
-  /* 4. Hero Audience Mode Controller (?mode=civil | ?mode=mil) */
+  /* 4. Hero Scenario Controller (?mode=civil | ?mode=warehouse) */
   function applyAudienceMode(mode, opts) {
-    var normalized = mode === 'mil' ? 'mil' : 'civil';
+    var normalized = mode === 'warehouse' ? 'warehouse' : 'civil';
     var cfg = AUDIENCE_MODES[normalized];
     currentMode = normalized;
     activeScreens = cfg.screens;
@@ -401,7 +401,7 @@
 
     if (opts && opts.track && typeof window.trackSiteAction === 'function') {
       try {
-        window.trackSiteAction(normalized === 'mil' ? 'switch_mode_mil' : 'switch_mode_civil', { source: 'hero_toggle' });
+        window.trackSiteAction(normalized === 'warehouse' ? 'switch_mode_warehouse' : 'switch_mode_civil', { source: 'hero_toggle' });
       } catch (_) {}
     }
   }
@@ -417,11 +417,11 @@
   var initialMode = 'civil';
   try {
     var paramMode = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase();
-    if (paramMode === 'mil' || paramMode === 'military') initialMode = 'mil';
+    if (paramMode === 'warehouse' || paramMode === 'site') initialMode = 'warehouse';
     else if (paramMode === 'civil') initialMode = 'civil';
   } catch (_) {}
 
-  if (initialMode === 'mil') {
-    applyAudienceMode('mil', { updateUrl: false, track: false });
+  if (initialMode === 'warehouse') {
+    applyAudienceMode('warehouse', { updateUrl: false, track: false });
   }
 })();

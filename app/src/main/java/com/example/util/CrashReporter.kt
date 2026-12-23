@@ -34,7 +34,7 @@ object CrashReporter {
     fun build(throwable: Throwable, threadName: String, now: Long = System.currentTimeMillis()): String {
         val trace = StringWriter().also { throwable.printStackTrace(PrintWriter(it)) }.toString()
         val header = buildString {
-            appendLine("Каптёрка PRO ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine("Склад PRO ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Дата: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(now)))
             appendLine("Телефон: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
             appendLine("Поток: $threadName")

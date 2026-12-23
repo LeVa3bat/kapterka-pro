@@ -190,7 +190,7 @@ if (!index.includes('id="for-whom"') || !index.includes('id="how-to-start"')) fa
 else ok('conversion/SEO explainer sections are present');
 
 const manifest = JSON.parse(read('docs/site.webmanifest'));
-if (manifest.name !== 'Каптёрка PRO' || !manifest.start_url || !Array.isArray(manifest.icons) || !manifest.icons.length) {
+if (manifest.name !== 'Склад PRO' || !manifest.start_url || !Array.isArray(manifest.icons) || !manifest.icons.length) {
   fail('site.webmanifest is incomplete');
 } else {
   ok('site.webmanifest is valid enough for install metadata');

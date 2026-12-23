@@ -140,7 +140,7 @@ fun BackupAndDiagnosticsCard(
                             onClick = {
                                 val send = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, "Отчёт о сбое Каптёрка PRO")
+                                    putExtra(Intent.EXTRA_SUBJECT, "Отчёт о сбое Склад PRO")
                                     putExtra(Intent.EXTRA_TEXT, crashText)
                                 }
                                 context.startActivity(Intent.createChooser(send, "Отправить отчёт"))

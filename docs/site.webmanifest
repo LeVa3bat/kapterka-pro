@@ -1,6 +1,6 @@
 {
-  "name": "Каптёрка PRO",
-  "short_name": "Каптёрка PRO",
+  "name": "Склад PRO",
+  "short_name": "Склад PRO",
   "description": "Складской учёт и учёт имущества на Android: приход, выдача, остатки, перемещения, Excel и офлайн-работа.",
   "start_url": "/",
   "scope": "/",

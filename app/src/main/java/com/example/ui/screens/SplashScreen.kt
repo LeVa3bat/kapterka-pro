@@ -86,7 +86,7 @@ fun SplashScreen(
     onInitializationComplete: () -> Unit
 ) {
     val isDark = LocalTacticalColors.current.isDark
-    val title = "Каптёрка"
+    val title = "Склад"
     val cubeReveal = remember { Animatable(0f) }
     val letters = remember { List(title.length) { Animatable(0f) } }
     val badgeReveal = remember { Animatable(0f) }

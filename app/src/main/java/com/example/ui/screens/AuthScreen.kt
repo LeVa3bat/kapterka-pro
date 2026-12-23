@@ -169,7 +169,7 @@ fun AuthScreen(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "КАПТЁРКА",
+                            text = "СКЛАД",
                             color = TacticalTextPrimary,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,

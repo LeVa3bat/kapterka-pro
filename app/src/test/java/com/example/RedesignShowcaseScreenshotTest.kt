@@ -348,23 +348,23 @@ class RedesignShowcaseScreenshotTest {
     }
 
     @Test
-    fun v4_05_dashboard_military_light() {
+    fun v4_05_dashboard_civilian_light() {
         compose.setContent {
             MyApplicationTheme(darkTheme = false) {
                 WithBar(AppDestination.HOME) {
                     MainDashboardScreen(
-                        profile = milProfile,
+                        profile = civProfile,
                         syncState = onlineSync,
                         pendingRequisitionsCount = 2,
-                        points = milPoints,
-                        catalogItems = milItems,
-                        stockRecords = milStocks,
-                        operations = milOps,
+                        points = civPoints,
+                        catalogItems = civItems,
+                        stockRecords = civStocks,
+                        operations = civOps,
                         searchQuery = "",
                         onSearchChange = {},
                         selectedCategory = "Все виды",
                         onSelectCategory = {},
-                        availableCategories = InitialData.getDefaultCategories(),
+                        availableCategories = civCategories,
                         onIncomeClick = {},
                         onTransferClick = {},
                         onIssueClick = {},
@@ -378,12 +378,12 @@ class RedesignShowcaseScreenshotTest {
                         onProfileClick = {},
                         isDarkTheme = false,
                         onToggleTheme = {},
-                        profileMode = WorkspaceProfileMode.MILITARY
+                        profileMode = WorkspaceProfileMode.CIVILIAN
                     )
                 }
             }
         }
-        capture("05_dashboard_military_light")
+        capture("05_dashboard_civilian_light")
     }
 
     @Test

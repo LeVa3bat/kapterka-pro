@@ -24,7 +24,7 @@ import com.example.data.model.RequisitionRequest
 object TacticalNotificationHelper {
     private const val TAG = "TacticalNotification"
     private const val CHANNEL_ID = "kapterka_tactical_channel"
-    private const val CHANNEL_NAME = "Оповещения каптёрки (Боевые)"
+    private const val CHANNEL_NAME = "Уведомления Склад PRO"
     private const val CHANNEL_DESC = "Уведомления о перемещениях и выдаче имущества"
 
     // System notifications disabled per user request: "Слишком много уведомлений, оставь только баннер сверху"
@@ -91,7 +91,7 @@ object TacticalNotificationHelper {
             )
             RequestStatus.ISSUED -> Pair(
                 "🚚 Заявка ВЫДАНА (${req.pointName})",
-                "Имущество выдано подразделению (${req.applicantName})"
+                "Имущество выдано (${req.applicantName})"
             )
             RequestStatus.ASSEMBLING -> Pair(
                 "🧺 Заявка СОБИРАЕТСЯ (${req.pointName})",
@@ -150,7 +150,7 @@ object TacticalNotificationHelper {
             append("Маршрут: $fromPoint ➔ $toPoint\n")
             append("Перемещенное имущество: $itemsSummary\n\n")
             append("📦 Остатки на Базовом складе:\n")
-            append(baseWarehouseStockSummary.ifEmpty { "Учет синхронизирован по подразделению" })
+            append(baseWarehouseStockSummary.ifEmpty { "Учет синхронизирован по общему складу" })
         }
 
         try {
@@ -183,7 +183,7 @@ object TacticalNotificationHelper {
         if (!hasNotificationPermission(context)) return
         createNotificationChannel(context)
 
-        val src = supplier.ifBlank { "Служба снабжения / Тыл" }
+        val src = supplier.ifBlank { "Поставщик" }
         val title = "📥 Приход на склад: $toPoint"
         val contentText = "Откуда: $src • $itemsSummary"
 
@@ -225,7 +225,7 @@ object TacticalNotificationHelper {
         if (!hasNotificationPermission(context)) return
         createNotificationChannel(context)
 
-        val title = "⬆️ Выдача (Поднятие) имущества"
+        val title = "⬆️ Выдача имущества"
         val contentText = "$fromPoint ➔ $toPoint • $itemsSummary"
 
         val bigText = buildString {
@@ -266,15 +266,15 @@ object TacticalNotificationHelper {
         if (!hasNotificationPermission(context)) return
         createNotificationChannel(context)
 
-        val docTitle = if (docNumber.isNotBlank()) " (Акт ф.8 № $docNumber)" else " (ф. 8)"
-        val title = "💥 Расход имущества$docTitle"
+        val docTitle = if (docNumber.isNotBlank()) " (Акт № $docNumber)" else ""
+        val title = "📤 Списание имущества$docTitle"
         val contentText = "Позиция: $pointName • Списано: $itemsSummary"
 
         val bigText = buildString {
             append("Точка списания: $pointName\n")
             if (docNumber.isNotBlank()) append("Акт расхода: № $docNumber\n")
             append("Списано: $itemsSummary\n")
-            append("Задача/Причина: ${if(reason.isEmpty()) "Боевая работа" else reason}")
+            append("Причина: ${if (reason.isEmpty()) "Списание по акту" else reason}")
         }
 
         try {

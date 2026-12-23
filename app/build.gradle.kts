@@ -19,7 +19,7 @@ android {
     applicationId = "com.aistudio.kapterka.jmwqve"
     minSdk = 24
     targetSdk = 34
-    // Stable defaults: 4.0.1 / build 41. CI may override only for side-by-side test builds.
+    // Stable defaults: 4.0.1 / build 41. Bumped to 4.0.2 / build 42 right after PR #40 merges to main.
     versionCode = System.getenv("NEXT_SAFE_VERSION_CODE")?.toIntOrNull() ?: 41
     versionName = System.getenv("NEXT_SAFE_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "4.0.1"
 
@@ -85,7 +85,7 @@ android {
       versionNameSuffix = "-nextsafe"
       matchingFallbacks += listOf("debug")
       if (hasLocalDebugKeystore) signingConfig = signingConfigs.getByName("debugConfig")
-      resValue("string", "app_name", "Каптёрка PRO NEXT-SAFE")
+      resValue("string", "app_name", "Склад PRO NEXT-SAFE")
       buildConfigField("String", "PAYMENT_CALLBACK_SCHEME", "\"kapterka-nextsafe\"")
       buildConfigField("boolean", "IS_NEXT_SAFE_TEST", "true")
       manifestPlaceholders["paymentScheme"] = "kapterka-nextsafe"

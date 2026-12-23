@@ -85,7 +85,7 @@ export function getConfig(env = {}) {
       : '',
     mailRelaySecret: String(env.MAIL_RELAY_SECRET || '').trim(),
     senderEmail: String(env.EMAIL_SENDER_EMAIL || ''),
-    senderName: String(env.EMAIL_SENDER_NAME || 'Каптёрка ПРО'),
+    senderName: String(env.EMAIL_SENDER_NAME || 'Склад PRO'),
     tgBot: String(env.TG_BOT_TOKEN || ''),
     tgChat: String(env.TG_ADMIN_CHAT_ID || '')
   };
@@ -565,7 +565,7 @@ function emailHtml(title, lines, highlight) {
     : '';
   return `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Segoe UI,Roboto,Arial,sans-serif">
 <div style="max-width:520px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0">
-<div style="padding:20px 24px;background:linear-gradient(135deg,#1f7a57,#0f766e);color:#fff;font-weight:800;font-size:20px">Каптёрка ПРО</div>
+<div style="padding:20px 24px;background:linear-gradient(135deg,#1f7a57,#0f766e);color:#fff;font-weight:800;font-size:20px">Склад PRO</div>
 <div style="padding:24px"><h2 style="margin:0 0 14px;color:#0f172a;font-size:19px">${esc(title)}</h2>${body}${box}
 <p style="margin:18px 0 0;color:#94a3b8;font-size:12px">Если вы не запрашивали это письмо, просто удалите его. Сайт: https://kapterka-pro.ru/</p></div></div></body></html>`;
 }
@@ -626,10 +626,10 @@ async function sendLicenseEmail(cfg, { toEmail, callsign, licenseKey, days }) {
   return sendEmail(cfg, {
     toEmail,
     toName: callsign,
-    subject: `Ваш лицензионный ключ «Каптёрка ПРО» (${days} дн.)`,
+    subject: `Ваш лицензионный ключ «Склад PRO» (${days} дн.)`,
     title: `Здравствуйте, ${callsign || 'пользователь'}!`,
     lines: [
-      'Спасибо за оплату. Ваш лицензионный ключ «Каптёрка ПРО»:',
+      'Спасибо за оплату. Ваш лицензионный ключ «Склад PRO»:',
       `Срок действия: ${days} суток. Ключ привязан к вашему устройству — сохраните это письмо.`
     ],
     highlight: licenseKey
@@ -720,13 +720,13 @@ export function amountMatchesTariff(payment, amountRub) {
 export function resolveTariffPlan(cfg, rawPlan) {
   const key = rawPlan === undefined || rawPlan === null ? '' : String(rawPlan).trim().toLowerCase();
   if (!key || key === '30' || key === 'kapterka_pro_30d') {
-    return { days: 30, amountRub: cfg.amountRub, product: 'kapterka_pro_30d', description: 'Каптёрка ПРО — 30 дней' };
+    return { days: 30, amountRub: cfg.amountRub, product: 'kapterka_pro_30d', description: 'Склад PRO — 30 дней' };
   }
   if (key === '90' || key === 'kapterka_pro_90d') {
-    return { days: 90, amountRub: cfg.amount90Rub, product: 'kapterka_pro_90d', description: 'Каптёрка ПРО — 90 дней' };
+    return { days: 90, amountRub: cfg.amount90Rub, product: 'kapterka_pro_90d', description: 'Склад PRO — 90 дней' };
   }
   if (key === '365' || key === 'kapterka_pro_365d') {
-    return { days: 365, amountRub: cfg.amount365Rub, product: 'kapterka_pro_365d', description: 'Каптёрка ПРО — 365 дней' };
+    return { days: 365, amountRub: cfg.amount365Rub, product: 'kapterka_pro_365d', description: 'Склад PRO — 365 дней' };
   }
   return null;
 }
@@ -1244,10 +1244,10 @@ const handlers = {
     }
     await sendTelegram(ctx.cfg,
       (upgraded
-        ? '🔄 <b>Пользователь перешёл на новую версию «Каптёрки»</b>\n\n'
-        : '🎖 <b>Новая регистрация в приложении «Каптёрка»!</b>\n\n') +
-      '👤 <b>Позывной:</b> ' + escapeHtml(callsign) + '\n' +
-      '🏢 <b>Подразделение:</b> ' + escapeHtml(unitName) + '\n' +
+        ? '🔄 <b>Пользователь перешёл на новую версию «Склад PRO»</b>\n\n'
+        : '📦 <b>Новая регистрация в приложении «Склад PRO»!</b>\n\n') +
+      '👤 <b>Имя:</b> ' + escapeHtml(callsign) + '\n' +
+      '🏢 <b>Склад / группа:</b> ' + escapeHtml(unitName) + '\n' +
       '🔑 <b>Ключ канала:</b> <code>' + escapeHtml(maskUnitKey(unitKey)) + '</code>\n' +
       '📧 <b>Email:</b> ' + escapeHtml(email || 'Не указан') + '\n' +
       '📅 <b>Время:</b> ' + escapeHtml(moscowTime(now)) + ' (МСК)\n' +
@@ -1315,11 +1315,11 @@ const handlers = {
     try {
       await sendEmail(cfg, {
         toEmail: email,
-        subject: `Код подтверждения «Каптёрка ПРО»: ${code}`,
+        subject: `Код подтверждения «Склад PRO»: ${code}`,
         title: `Ваш код: ${code}`,
         lines: [
           `Код подтверждения почты: ${code}`,
-          'Введите эти 6 цифр в приложении «Каптёрка ПРО», чтобы завершить регистрацию. Код действует 10 минут.'
+          'Введите эти 6 цифр в приложении «Склад PRO», чтобы завершить регистрацию. Код действует 10 минут.'
         ],
         highlight: code
       });
@@ -1394,13 +1394,13 @@ const handlers = {
     const welcome = sendEmail(cfg, {
         toEmail: email,
         toName: callsign,
-        subject: 'Регистрация в «Каптёрка ПРО» подтверждена',
+        subject: 'Регистрация в «Склад PRO» подтверждена',
         title: `Добро пожаловать${callsign ? ', ' + callsign : ''}!`,
         lines: [
           'Ваша почта подтверждена. Сохраните это письмо — в нём данные для подключения.',
-          unitName ? `Подразделение: ${unitName}` : '',
-          `ID бойца: ${fighterId}`,
-          'Ключ подразделения (нужен, чтобы подключить второй телефон):'
+          unitName ? `Склад / группа: ${unitName}` : '',
+          `ID аккаунта: ${fighterId}`,
+          'Код общего склада (нужен, чтобы подключить второй телефон):'
         ].filter(Boolean),
         highlight: unitKey || '—'
       }).catch((error) => console.error('Welcome email error:', error?.message || error));
@@ -1467,7 +1467,7 @@ const handlers = {
       await sendEmail(cfg, {
         toEmail: email,
         toName: callsign || existing?.callsign || '',
-        subject: `Код входа в «Каптёрка ПРО»: ${code}`,
+        subject: `Код входа в «Склад PRO»: ${code}`,
         title: existing ? 'Код для входа в личный кабинет' : 'Подтверждение регистрации',
         lines: [
           `Ваш одноразовый код: ${code}`,
@@ -1574,7 +1574,7 @@ const handlers = {
 
     const notice = sendTelegram(
       cfg,
-      (isNewUser ? '🆕 <b>Регистрация на сайте «Каптёрка ПРО»</b>\n' : '🔐 <b>Вход в кабинет на сайте</b>\n') +
+      (isNewUser ? '🆕 <b>Регистрация на сайте «Склад PRO»</b>\n' : '🔐 <b>Вход в кабинет на сайте</b>\n') +
       'Имя: <b>' + escapeHtml(user.callsign || 'Пользователь') + '</b>\n' +
       'Email: <code>' + escapeHtml(email) + '</code>'
     );
@@ -2067,8 +2067,8 @@ const handlers = {
     }, idempotenceKey);
 
     await sendTelegram(cfg,
-      '💳 <b>Новый платёж «Каптёрка ПРО»</b>\n' +
-      'Позывной: <b>' + escapeHtml(callsign) + '</b>\n' +
+      '💳 <b>Новый платёж «Склад PRO»</b>\n' +
+      'Имя: <b>' + escapeHtml(callsign) + '</b>\n' +
       'Email: <code>' + escapeHtml(email) + '</code>\n' +
       'Сумма: <b>' + tariff.amountRub + ' ₽ (' + tariff.days + ' дн.)</b>\n' +
       'Payment ID: <code>' + escapeHtml(payment.id || '') + '</code>'
