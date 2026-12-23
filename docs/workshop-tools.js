@@ -86,7 +86,7 @@
   }
   const shares = {
     template: { title:'Пустой шаблон кладовой', text:'Бесплатный пустой шаблон учёта для небольшой мастерской.', url:'https://kapterka-pro.ru/uchet-instrumenta-android.html?utm_source=referral&utm_medium=share&utm_campaign=workshop_30d&utm_content=blank_template#workshop-kit' },
-    app: { title:'Каптёрка PRO', text:'Учёт имущества и остатков на Android.', url:'https://kapterka-pro.ru/?utm_source=referral&utm_medium=share&utm_campaign=workshop_30d&utm_content=app' }
+    app: { title:'Склад PRO', text:'Учёт имущества и остатков на Android.', url:'https://kapterka-pro.ru/?utm_source=referral&utm_medium=share&utm_campaign=workshop_30d&utm_content=app' }
   };
   document.querySelectorAll('[data-public-share]').forEach(button => button.addEventListener('click', async () => {
     const payload = shares[button.dataset.publicShare]; if (!payload) return;

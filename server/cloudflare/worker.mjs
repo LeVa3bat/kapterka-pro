@@ -656,7 +656,7 @@ function normalizeFighter(doc) {
   return {
     id: String(doc.fighterId || doc.id || ''),
     callsign: String(doc.callsign || ''),
-    role: String(doc.role || 'Старшина подразделения'),
+    role: String(doc.role || 'Кладовщик'),
     unitName: String(doc.unitName || ''),
     unitKey: String(doc.unitKey || ''),
     licenseKey: String(doc.licenseKey || ''),
@@ -1162,8 +1162,8 @@ const handlers = {
   async fighter_upsert(ctx) {
     const { body, db } = ctx;
     const fighterId = cleanText(body.fighter_id, 100);
-    const callsign = cleanText(body.callsign || 'Боец', 80);
-    const unitName = cleanText(body.unit_name || 'Подразделение', 120);
+    const callsign = cleanText(body.callsign || 'Пользователь', 80);
+    const unitName = cleanText(body.unit_name || 'Склад', 120);
     const unitKey = cleanText(body.unit_key, 120);
     const email = cleanEmail(body.email);
     const deviceModel = cleanText(body.device_model || 'Android', 120);
@@ -1209,7 +1209,7 @@ const handlers = {
       const fields = {
         fighterId,
         callsign,
-        role: existing?.role || 'Старшина подразделения',
+        role: existing?.role || 'Кладовщик',
         unitName,
         unitKey,
         email: targetEmail,
