@@ -1,11 +1,11 @@
-# Каптёрка PRO
+# Склад PRO (ранее — Каптёрка PRO)
 
 Android-приложение и официальный сайт проекта.
 
 ## Текущий релиз
 
-- Версия: **4.0.1**
-- Build / versionCode: **41**
+- Версия: **4.0.2**
+- Build / versionCode: **42**
 - Package: `com.aistudio.kapterka.jmwqve`
 - Сайт: папка `docs`
 - Room DB: версия 3
