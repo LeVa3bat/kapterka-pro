@@ -1610,13 +1610,13 @@ const SCREENSHOT_GALLERY = [
   { src: 'screens/36-2-dashboard.jpg', title: 'Главная · Тёмная 3D — Склады, раздельный баланс и 4 операции', alt: 'Склад PRO — Главная в тёмной 3D-теме' },
   { src: 'screens/40-military-light.jpg', title: 'Главная · Светлая 3D — Контрастная дневная тема для склада', alt: 'Склад PRO — Главная в светлой 3D-теме' },
   { src: 'screens/40-splash.jpg', title: '3D-заставка — Мгновенный запуск и фирменная 3D-эмблема', alt: 'Склад PRO — Живая 3D-заставка' },
-  { src: 'screens/40-profiles.jpg', title: 'Быстрый старт — Каталог 64 поз. (СТО/мастерская) или пустой склад', alt: 'Склад PRO — Выбор стартового профиля' },
+  { src: 'screens/40-profiles.jpg', title: 'Быстрый старт — 3 профиля: склад/СТО, спецучёт (Ф-8/Ф-18) или пустой склад', alt: 'Склад PRO — Выбор стартового профиля' },
   { src: 'screens/40-catalog.jpg', title: 'Каталог 64 поз. — 8 категорий инструмента, ТМЦ и расходников', alt: 'Склад PRO — Каталог 64 позиции' },
   { src: 'screens/36-4-requests.jpg', title: 'Заявки Live — Новая → Сборка → Собрана → Выдана со звуком', alt: 'Склад PRO — Заявки' },
   { src: 'screens/36-5-journal.jpg', title: 'Журнал — Операции по дням и за выбранный период', alt: 'Склад PRO — Журнал' },
   { src: 'screens/36-6-unit-qr.jpg', title: 'Подключение по QR — Второй телефон за 5 секунд', alt: 'Склад PRO — Подключение по QR' },
   { src: 'screens/40-m11.jpg', title: 'Excel М-11 / МБ-7 / МБ-8 — Готовые печатные формы формата А4', alt: 'Склад PRO — Отчёты Excel' },
-  { src: 'screens/36-7-pro.jpg', title: 'Тарифы PRO — 30 / 90 / 365 дней через ЮKassa и ключ на Email', alt: 'Склад PRO — PRO' }
+  { src: 'screens/36-7-pro.jpg', title: 'Тарифы PRO — 14 дней бесплатно, далее 290 / 750 / 1 990 ₽ через ЮKassa', alt: 'Склад PRO — PRO' }
 ];
 let screenshotGalleryIndex = 0;
 let previewGalleryIndex = 0;
