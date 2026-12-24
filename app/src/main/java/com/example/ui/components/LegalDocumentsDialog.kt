@@ -243,9 +243,9 @@ fun LegalDocumentsDialog(
                     Button(
                         onClick = {
                             val url = when (selectedIndex) {
-                                0 -> "https://kapterka-pro.ru/privacy.html"
-                                1 -> "https://kapterka-pro.ru/terms.html"
-                                else -> "https://kapterka-pro.ru/privacy.html#consent"
+                                0 -> "https://skladpro-app.ru/privacy.html"
+                                1 -> "https://skladpro-app.ru/terms.html"
+                                else -> "https://skladpro-app.ru/privacy.html#consent"
                             }
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -311,7 +311,7 @@ private fun PrivacyPolicyContent() {
 
         SectionHeader("1. Общие положения")
         LegalText(
-            "1.1. Настоящая Политика конфиденциальности определяет порядок обработки и защиты информации о физических лицах, использующих мобильное приложение «Склад PRO» (ранее — «Каптёрка Про») и веб-сайт kapterka-pro.ru.\n" +
+            "1.1. Настоящая Политика конфиденциальности определяет порядок обработки и защиты информации о физических лицах, использующих мобильное приложение «Склад PRO» (ранее — «Каптёрка Про») и веб-сайт skladpro-app.ru.\n" +
             "1.2. Соблюдение конфиденциальности и защита информации пользователей является безусловным приоритетом разработчика. Приложение разработано для надёжной автономной работы в условиях отсутствия стабильного интернета (на складах, стройках, в мастерских и на выезде)."
         )
 

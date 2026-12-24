@@ -574,7 +574,7 @@ private fun copyToClipboard(context: Context, text: String) {
 private fun shareKey(context: Context, unitKey: String, unitName: String, isMilitary: Boolean = false) {
     val target = if (isMilitary) "подразделению" else "складу"
     val text = "Подключение к $target «$unitName» в «Склад PRO»:\n" +
-        "ключ $unitKey\n\nУстановить приложение: https://kapterka-pro.ru/"
+        "ключ $unitKey\n\nУстановить приложение: https://skladpro-app.ru/"
     runCatching {
         context.startActivity(
             Intent.createChooser(

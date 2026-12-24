@@ -47,11 +47,11 @@ import com.example.ui.theme.TacticalTextPrimary
 
 /** Official links of the app. */
 object AppLinks {
-    const val SITE = "https://kapterka-pro.ru/"
+    const val SITE = "https://skladpro-app.ru/"
     const val CHANNEL = "https://t.me/kapterka_pro"
     const val SUPPORT_BOT = "https://t.me/kapterka_help_bot"
-    const val EMPTY_TEMPLATE = "https://kapterka-pro.ru/uchet-instrumenta-android.html?utm_source=referral&utm_medium=share&utm_campaign=workshop_30d&utm_content=blank_template#workshop-kit"
-    const val RECOMMEND_APP = "https://kapterka-pro.ru/?utm_source=referral&utm_medium=share&utm_campaign=workshop_30d&utm_content=app"
+    const val EMPTY_TEMPLATE = "https://skladpro-app.ru/uchet-instrumenta-android.html?utm_source=referral&utm_medium=share&utm_campaign=workshop_30d&utm_content=blank_template#workshop-kit"
+    const val RECOMMEND_APP = "https://skladpro-app.ru/?utm_source=referral&utm_medium=share&utm_campaign=workshop_30d&utm_content=app"
 }
 
 private data class CommunityLink(
@@ -69,7 +69,7 @@ private data class PublicShareLink(val title: String, val text: String, val url:
 fun CommunityLinksCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val links = listOf(
-        CommunityLink(Icons.Rounded.Language, "Сайт", "kapterka-pro.ru", AppLinks.SITE, listOf(Color(0xFF1F7A57), Color(0xFF0F766E))),
+        CommunityLink(Icons.Rounded.Language, "Сайт", "skladpro-app.ru", AppLinks.SITE, listOf(Color(0xFF1F7A57), Color(0xFF0F766E))),
         CommunityLink(Icons.AutoMirrored.Rounded.Send, "Канал", "новости и обновления", AppLinks.CHANNEL, listOf(Color(0xFF2AABEE), Color(0xFF1E88C7))),
         CommunityLink(Icons.Rounded.SupportAgent, "Поддержка", "бот в Telegram", AppLinks.SUPPORT_BOT, listOf(Color(0xFF7C5CFF), Color(0xFF5B3FD6)))
     )
