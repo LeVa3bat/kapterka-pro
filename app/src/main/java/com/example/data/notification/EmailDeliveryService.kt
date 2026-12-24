@@ -86,7 +86,7 @@ object EmailDeliveryService {
             Срок действия: $days суток.
             Дата: $dateStr
 
-            Официальный сайт: https://kapterka-pro.ru/
+            Официальный сайт: https://skladpro-app.ru/
             Поддержка: alex.666.881@gmail.com
         """.trimIndent()
         return Pair(subject, bodyText)

@@ -1088,7 +1088,7 @@ fun MoreSettingsScreen(
         item {
             CollapsibleCard3D(
                 title = "Связь, сайт и поддержка",
-                subtitle = "kapterka-pro.ru • Telegram-канал • бот помощи",
+                subtitle = "skladpro-app.ru • Telegram-канал • бот помощи",
                 icon = Icons.Default.SupportAgent,
                 iconColor = Color(0xFF38BDF8),
                 isExpanded = expandedCommunity,
