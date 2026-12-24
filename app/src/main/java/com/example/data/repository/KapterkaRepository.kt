@@ -72,7 +72,7 @@ class KapterkaRepository(
                 email = "",
                 isLoggedIn = false,
                 isProActive = false,
-                demoDaysLeft = 3,
+                demoDaysLeft = 14,
                 proDaysLeft = 30,
                 isOnline = true,
                 onlineCount = 1

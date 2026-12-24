@@ -22,9 +22,9 @@ enum class ProPlanOption(
     val title: String,
     val badge: String = ""
 ) {
-    DAYS_30(30, 490, "30 дней"),
-    DAYS_90(90, 1190, "90 дней", "−19%"),
-    DAYS_365(365, 3490, "365 дней", "−41%");
+    DAYS_30(30, 290, "30 дней"),
+    DAYS_90(90, 750, "90 дней", "−14%"),
+    DAYS_365(365, 1990, "365 дней", "−43%");
 
     companion object {
         fun fromDays(days: Int): ProPlanOption =
@@ -36,7 +36,7 @@ data class YooKassaConfig(
     val shopId: String = "",
     val secretKey: String = "",
     val isTestMode: Boolean = false,
-    val priceRubles: Int = 490
+    val priceRubles: Int = 290
 )
 
 data class PaymentInitResult(
@@ -73,7 +73,7 @@ class YooKassaPaymentService(private val context: Context) {
 
     companion object {
         const val DIRECT_PAYMENT_URL = "https://yookassa.ru/my/i/apiQMG65ZHIE/l"
-        private const val DEFAULT_PRICE_RUBLES = 490
+        private const val DEFAULT_PRICE_RUBLES = 290
 
         internal fun isSafePaymentConfirmationUrl(rawUrl: String): Boolean {
             val trimmed = rawUrl.trim()
@@ -95,9 +95,8 @@ class YooKassaPaymentService(private val context: Context) {
         BuildConfig.PAYMENT_API_URL.trim().trimEnd('/')
 
     fun getConfig(): YooKassaConfig {
-        val sp = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
         return YooKassaConfig(
-            priceRubles = sp.getInt("price_rubles", DEFAULT_PRICE_RUBLES)
+            priceRubles = DEFAULT_PRICE_RUBLES
         )
     }
 

@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,19 +21,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.QrCodeScanner
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SupportAgent
+import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
@@ -38,11 +36,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,21 +53,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.UserProfile
+import com.example.data.sync.SyncIdentityGenerator
+import com.example.ui.components.AppLinks
 import com.example.ui.components.LegalDocumentTab
 import com.example.ui.components.LegalDocumentsDialog
 import com.example.ui.theme.SageGreenBright
-import com.example.ui.theme.SageGreenContainer
-import com.example.ui.theme.SageGreenDark
 import com.example.ui.theme.SageGreenPrimary
 import com.example.ui.theme.TacticalBg
 import com.example.ui.theme.TacticalBorder
@@ -77,8 +79,6 @@ import com.example.ui.theme.TacticalTextDim
 import com.example.ui.theme.TacticalTextMuted
 import com.example.ui.theme.TacticalTextPrimary
 import com.example.ui.theme.TacticalTextSecondary
-import java.util.UUID
-import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun AuthScreen(
@@ -91,7 +91,7 @@ fun AuthScreen(
         com.example.data.auth.EmailCodeResult(false, "Подтверждение недоступно", canSkip = true)
     }
 ) {
-    // Profile waiting for e-mail confirmation before sign-in completes.
+    // Profile waiting for optional e-mail confirmation before sign-in completes.
     var pendingProfile by remember { mutableStateOf<UserProfile?>(null) }
     pendingProfile?.let { pending ->
         com.example.ui.components.EmailCodeDialog(
@@ -111,9 +111,8 @@ fun AuthScreen(
     }
 
     val context = LocalContext.current
-    
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Регистрация, 1: Вход
+    var selectedTab by remember { mutableIntStateOf(0) } // 0: Регистрация, 1: По QR / коду
     var callsign by remember { mutableStateOf(currentProfile?.callsign?.ifBlank { "" } ?: "") }
     var unitName by remember { mutableStateOf(currentProfile?.unitName?.ifBlank { "" } ?: "") }
     var unitKey by remember {
@@ -123,16 +122,25 @@ fun AuthScreen(
         )
     }
     var email by remember { mutableStateOf(currentProfile?.email?.ifBlank { "" } ?: "") }
+    var enableCloudSync by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var consentAgreed by remember { mutableStateOf(false) }
     var showLegalDialog by remember { mutableStateOf(false) }
     var legalDialogTab by remember { mutableStateOf(LegalDocumentTab.PRIVACY) }
 
+    val scanQr = com.example.ui.components.rememberQrScanLauncher { invite ->
+        unitKey = invite.unitKey
+        selectedTab = 1
+        enableCloudSync = true
+        if (unitName.isBlank() && invite.unitName.isNotBlank()) unitName = invite.unitName
+        errorMessage = null
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(TacticalBg)
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -141,28 +149,28 @@ fun AuthScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Modern Cobalt Brand Header
+            // Brand Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
                 Box(
                     modifier = Modifier
-                        .size(50.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(15.dp))
                         .background(
-                            androidx.compose.ui.graphics.Brush.linearGradient(
+                            Brush.linearGradient(
                                 listOf(Color(0xFF10B981), Color(0xFF0891B2))
                             )
                         )
-                        .border(1.dp, Color.White.copy(alpha = 0.40f), RoundedCornerShape(16.dp)),
+                        .border(1.dp, Color.White.copy(alpha = 0.40f), RoundedCornerShape(15.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Inventory2,
+                        imageVector = Icons.Rounded.Inventory2,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -191,27 +199,66 @@ fun AuthScreen(
                         }
                     }
                     Text(
-                        text = "Вход только по Email • без Google-аккаунта",
+                        text = "Учёт склада, имущества и инструмента",
                         color = TacticalTextSecondary,
-                        fontSize = 11.5.sp
-                    )
-                    Text(
-                        text = "v${com.example.BuildConfig.VERSION_NAME} • сборка ${com.example.BuildConfig.VERSION_CODE}",
-                        color = SageGreenBright,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace
+                        fontSize = 12.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Prominent 14-day free trial pill
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(SageGreenPrimary.copy(alpha = 0.14f))
+                    .border(1.dp, SageGreenPrimary.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "14 дней полного PRO бесплатно · без карты",
+                    color = SageGreenBright,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // 3 compact value chips visible immediately on first screen (sized to fit 360dp cleanly)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+            ) {
+                listOf("Офлайн + облако", "М-11 · МБ-7 · Ф-8", "QR для команды").forEach { chip ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(TacticalSurfaceLight)
+                            .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 7.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = chip,
+                            color = TacticalTextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Main 3D Glass Card
             com.example.ui.components.Card3DSurface(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                accentBorder = SageGreenPrimary.copy(alpha = 0.4f),
+                accentBorder = SageGreenPrimary.copy(alpha = 0.42f),
                 elevated = true
             ) {
                 Column(
@@ -219,16 +266,7 @@ fun AuthScreen(
                         .fillMaxWidth()
                         .padding(16.dp)
                 ) {
-                    Text(
-                        text = "Создайте новую группу учёта или подключитесь к существующей.",
-                        color = TacticalTextSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Tab Switcher: Регистрация / Вход
+                    // Tab Switcher: Регистрация / По QR / коду
                     TabRow(
                         selectedTabIndex = selectedTab,
                         containerColor = TacticalBg,
@@ -239,145 +277,260 @@ fun AuthScreen(
                                 color = SageGreenPrimary
                             )
                         },
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp))
                     ) {
                         Tab(
                             selected = selectedTab == 0,
-                            onClick = { selectedTab = 0 },
+                            onClick = {
+                                selectedTab = 0
+                                errorMessage = null
+                            },
                             text = { Text("Регистрация", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                         )
                         Tab(
                             selected = selectedTab == 1,
-                            onClick = { selectedTab = 1 },
-                            text = { Text("Подключиться", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                            onClick = {
+                                selectedTab = 1
+                                errorMessage = null
+                            },
+                            text = { Text("По QR / коду", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    // Fields
-                    OutlinedTextField(
-                        value = callsign,
-                        onValueChange = { callsign = it },
-                        label = { Text("Имя пользователя", color = TacticalTextSecondary, fontSize = 12.sp) },
-                        placeholder = { Text("Введите имя или короткое обозначение", color = TacticalTextDim, fontSize = 12.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = TacticalSurfaceLight,
-                            unfocusedContainerColor = TacticalSurfaceLight,
-                            focusedBorderColor = SageGreenPrimary,
-                            unfocusedBorderColor = TacticalBorder,
-                            focusedTextColor = TacticalTextPrimary,
-                            unfocusedTextColor = TacticalTextPrimary
+                    if (selectedTab == 0) {
+                        Text(
+                            text = "Зарегистрируйтесь по Email — лицензия PRO и данные не пропадут при смене телефона.",
+                            color = TacticalTextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp
                         )
-                    )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
-                    OutlinedTextField(
-                        value = unitName,
-                        onValueChange = { unitName = it },
-                        label = { Text("Организация / склад", color = TacticalTextSecondary, fontSize = 12.sp) },
-                        placeholder = { Text("Например: Основной склад", color = TacticalTextDim, fontSize = 12.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = TacticalSurfaceLight,
-                            unfocusedContainerColor = TacticalSurfaceLight,
-                            focusedBorderColor = SageGreenPrimary,
-                            unfocusedBorderColor = TacticalBorder,
-                            focusedTextColor = TacticalTextPrimary,
-                            unfocusedTextColor = TacticalTextPrimary
+                        OutlinedTextField(
+                            value = callsign,
+                            onValueChange = { callsign = it },
+                            label = { Text("Имя или позывной", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("Например: Алексей", color = TacticalTextDim, fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = TacticalSurfaceLight,
+                                unfocusedContainerColor = TacticalSurfaceLight,
+                                focusedBorderColor = SageGreenPrimary,
+                                unfocusedBorderColor = TacticalBorder,
+                                focusedTextColor = TacticalTextPrimary,
+                                unfocusedTextColor = TacticalTextPrimary
+                            )
                         )
-                    )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                    // Unit key: typed, or filled by scanning the unit's QR code.
-                    val scanQr = com.example.ui.components.rememberQrScanLauncher { invite ->
-                        unitKey = invite.unitKey
-                        selectedTab = 1
-                        if (unitName.isBlank() && invite.unitName.isNotBlank()) unitName = invite.unitName
-                    }
-                    OutlinedTextField(
-                        value = unitKey,
-                        onValueChange = { unitKey = it },
-                        trailingIcon = {
-                            IconButton(onClick = { scanQr() }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.QrCodeScanner,
-                                    contentDescription = "Сканировать QR-код подключения",
-                                    tint = SageGreenBright
+                        OutlinedTextField(
+                            value = unitName,
+                            onValueChange = { unitName = it },
+                            label = { Text("Склад или подразделение", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("Например: Основной склад или 1-я рота", color = TacticalTextDim, fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = TacticalSurfaceLight,
+                                unfocusedContainerColor = TacticalSurfaceLight,
+                                focusedBorderColor = SageGreenPrimary,
+                                unfocusedBorderColor = TacticalBorder,
+                                focusedTextColor = TacticalTextPrimary,
+                                unfocusedTextColor = TacticalTextPrimary
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = { email = it },
+                            label = { Text("Электронная почта (Email)", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("name@mail.ru", color = TacticalTextDim, fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = TacticalSurfaceLight,
+                                unfocusedContainerColor = TacticalSurfaceLight,
+                                focusedBorderColor = SageGreenPrimary,
+                                unfocusedBorderColor = TacticalBorder,
+                                focusedTextColor = TacticalTextPrimary,
+                                unfocusedTextColor = TacticalTextPrimary
+                            )
+                        )
+                        Text(
+                            text = "Для ключа PRO, чека и восстановления; можно оставить пустым для быстрого старта.",
+                            color = TacticalTextMuted,
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.sp,
+                            modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Cloud Sync toggle — ON by default so users experience QR & cloud sync immediately
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (enableCloudSync) SageGreenPrimary.copy(alpha = 0.10f)
+                                    else TacticalSurfaceLight
+                                )
+                                .border(
+                                    1.dp,
+                                    if (enableCloudSync) SageGreenPrimary.copy(alpha = 0.42f)
+                                    else TacticalBorder,
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .clickable { enableCloudSync = !enableCloudSync }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (enableCloudSync) Icons.Rounded.CloudDone else Icons.Rounded.WifiOff,
+                                contentDescription = null,
+                                tint = if (enableCloudSync) SageGreenBright else TacticalTextMuted,
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Облако и QR-доступ",
+                                    color = TacticalTextPrimary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (enableCloudSync)
+                                        "Создастся личный код (kapt_…) для 2-го телефона и копий."
+                                    else
+                                        "Только локальное хранение. Включить облако можно позже.",
+                                    color = TacticalTextMuted,
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 13.5.sp
                                 )
                             }
-                        },
-                        label = { Text("Код группы учёта", color = TacticalTextSecondary, fontSize = 12.sp) },
-                        placeholder = { Text(if (selectedTab == 0) "Пусто = создать новый код" else "Введите код существующей группы", color = TacticalTextDim, fontSize = 12.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = TacticalSurfaceLight,
-                            unfocusedContainerColor = TacticalSurfaceLight,
-                            focusedBorderColor = SageGreenPrimary,
-                            unfocusedBorderColor = TacticalBorder,
-                            focusedTextColor = SageGreenBright,
-                            unfocusedTextColor = SageGreenBright
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Key helper note
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Key,
-                            contentDescription = null,
-                            tint = SageGreenPrimary,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Switch(
+                                checked = enableCloudSync,
+                                onCheckedChange = { enableCloudSync = it },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = SageGreenPrimary
+                                )
+                            )
+                        }
+                    } else {
+                        // TAB 1: Join existing warehouse via QR or code
                         Text(
-                            text = if (selectedTab == 0)
-                                "Оставьте поле пустым — приложение безопасно создаст новый код. Для других телефонов используйте этот же код."
-                            else
-                                "Введите код или нажмите значок QR справа и отсканируйте код с телефона владельца.",
-                            color = TacticalTextMuted,
-                            fontSize = 11.sp,
-                            lineHeight = 14.sp
+                            text = "Подключите второй телефон к складу или подразделению — отсканируйте QR-код с основного устройства.",
+                            color = TacticalTextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedButton(
+                            onClick = { scanQr() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = SageGreenBright),
+                            border = BorderStroke(1.2.dp, SageGreenPrimary.copy(alpha = 0.65f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.QrCodeScanner,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Сканировать QR-код склада", fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedTextField(
+                            value = unitKey,
+                            onValueChange = { unitKey = it.trim() },
+                            trailingIcon = {
+                                IconButton(onClick = { scanQr() }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.QrCodeScanner,
+                                        contentDescription = "Сканировать QR-код подключения",
+                                        tint = SageGreenBright
+                                    )
+                                }
+                            },
+                            label = { Text("Код общего склада (kapt_…)", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("Введите код группы", color = TacticalTextDim, fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = TacticalSurfaceLight,
+                                unfocusedContainerColor = TacticalSurfaceLight,
+                                focusedBorderColor = SageGreenPrimary,
+                                unfocusedBorderColor = TacticalBorder,
+                                focusedTextColor = SageGreenBright,
+                                unfocusedTextColor = SageGreenBright
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = callsign,
+                            onValueChange = { callsign = it },
+                            label = { Text("Имя или позывной", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("Например: Алексей", color = TacticalTextDim, fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = TacticalSurfaceLight,
+                                unfocusedContainerColor = TacticalSurfaceLight,
+                                focusedBorderColor = SageGreenPrimary,
+                                unfocusedBorderColor = TacticalBorder,
+                                focusedTextColor = TacticalTextPrimary,
+                                unfocusedTextColor = TacticalTextPrimary
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = { email = it },
+                            label = { Text("Email (если восстанавливаете PRO)", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("name@mail.ru", color = TacticalTextDim, fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = TacticalSurfaceLight,
+                                unfocusedContainerColor = TacticalSurfaceLight,
+                                focusedBorderColor = SageGreenPrimary,
+                                unfocusedBorderColor = TacticalBorder,
+                                focusedTextColor = TacticalTextPrimary,
+                                unfocusedTextColor = TacticalTextPrimary
+                            )
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = { Text("Электронная почта (Email)", color = TacticalTextSecondary, fontSize = 12.sp) },
-                        placeholder = { Text("Введите email для чеков (например: name@mail.ru)", color = TacticalTextDim, fontSize = 12.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = TacticalSurfaceLight,
-                            unfocusedContainerColor = TacticalSurfaceLight,
-                            focusedBorderColor = SageGreenPrimary,
-                            unfocusedBorderColor = TacticalBorder,
-                            focusedTextColor = TacticalTextPrimary,
-                            unfocusedTextColor = TacticalTextPrimary
-                        )
-                    )
-
                     if (errorMessage != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = errorMessage!!,
                             color = Color(0xFFEF5350),
@@ -388,25 +541,28 @@ fun AuthScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                    // MANDATORY LEGAL CONSENT BLOCK BEFORE REGISTRATION (RuStore & 152-ФЗ Policy)
+                    // Mandatory compact legal consent block (RuStore & 152-ФЗ)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(TacticalSurfaceLight)
                             .border(
                                 1.dp,
                                 if (!consentAgreed && errorMessage != null) Color(0xFFEF5350) else TacticalBorder,
-                                RoundedCornerShape(8.dp)
+                                RoundedCornerShape(10.dp)
                             )
                             .padding(8.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Checkbox(
                             checked = consentAgreed,
-                            onCheckedChange = { consentAgreed = it },
+                            onCheckedChange = {
+                                consentAgreed = it
+                                if (it && errorMessage?.contains("соглас", ignoreCase = true) == true) errorMessage = null
+                            },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = SageGreenPrimary,
                                 uncheckedColor = TacticalTextSecondary,
@@ -417,85 +573,83 @@ fun AuthScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Перед регистрацией ознакомлен и принимаю:",
+                                text = "Ознакомлен и принимаю:",
                                 color = TacticalTextPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = "Политику конфиденциальности",
-                                color = SageGreenBright,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable {
-                                    legalDialogTab = LegalDocumentTab.PRIVACY
-                                    showLegalDialog = true
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Пользовательское соглашение",
-                                color = SageGreenBright,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable {
-                                    legalDialogTab = LegalDocumentTab.TERMS
-                                    showLegalDialog = true
-                                }
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Согласие на обработку данных (152-ФЗ)",
-                                color = SageGreenBright,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable {
-                                    legalDialogTab = LegalDocumentTab.CONSENT
-                                    showLegalDialog = true
-                                }
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "Политику",
+                                    color = SageGreenBright,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textDecoration = TextDecoration.Underline,
+                                    modifier = Modifier.clickable {
+                                        legalDialogTab = LegalDocumentTab.PRIVACY
+                                        showLegalDialog = true
+                                    }
+                                )
+                                Text("·", color = TacticalTextMuted, fontSize = 11.sp)
+                                Text(
+                                    text = "Соглашение",
+                                    color = SageGreenBright,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textDecoration = TextDecoration.Underline,
+                                    modifier = Modifier.clickable {
+                                        legalDialogTab = LegalDocumentTab.TERMS
+                                        showLegalDialog = true
+                                    }
+                                )
+                                Text("·", color = TacticalTextMuted, fontSize = 11.sp)
+                                Text(
+                                    text = "152-ФЗ",
+                                    color = SageGreenBright,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    textDecoration = TextDecoration.Underline,
+                                    modifier = Modifier.clickable {
+                                        legalDialogTab = LegalDocumentTab.CONSENT
+                                        showLegalDialog = true
+                                    }
+                                )
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // Primary 3D Submit Button
                     com.example.ui.components.Volumetric3DButton(
-                        text = if (selectedTab == 0) "Создать аккаунт" else "Войти",
+                        text = if (selectedTab == 0) "Зарегистрироваться (14 дней PRO)" else "Подключиться к складу",
                         onClick = {
                             if (!consentAgreed) {
-                                errorMessage = "Для продолжения необходимо подтвердить согласие с Политикой конфиденциальности и Соглашением!"
+                                errorMessage = "Отметьте согласие с условиями, чтобы продолжить."
                                 return@Volumetric3DButton
                             }
-                            val cleanCallsign = callsign.trim()
-                            if (cleanCallsign.isBlank()) {
-                                errorMessage = "Пожалуйста, введите имя пользователя!"
-                                return@Volumetric3DButton
-                            }
-
                             val cleanEmail = email.trim().lowercase()
-                            if (cleanEmail.isBlank() ||
+                            if (cleanEmail.isNotEmpty() &&
                                 !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()
                             ) {
-                                errorMessage = "Укажите корректный Email. Он нужен для лицензии и восстановления доступа."
+                                errorMessage = "Проверьте формат Email (например: name@mail.ru) или оставьте поле пустым."
                                 return@Volumetric3DButton
                             }
 
+                            val cleanCallsign = callsign.trim().ifEmpty { "Пользователь" }
                             val cleanUnitName = unitName.trim().ifEmpty { "Основной склад" }
                             val enteredKey = unitKey.trim()
+
                             if (selectedTab == 1 && enteredKey.isBlank()) {
-                                errorMessage = "Для подключения к существующей группе укажите её код."
+                                errorMessage = "Для подключения отсканируйте QR-код или введите код общего склада."
                                 return@Volumetric3DButton
                             }
 
-                            val resolvedKey = if (selectedTab == 0 && enteredKey.isBlank()) {
-                                com.example.data.sync.SyncIdentityGenerator.newUnitKey()
-                            } else {
-                                enteredKey
+                            val resolvedKey = when {
+                                selectedTab == 1 -> enteredKey
+                                !enableCloudSync -> ""
+                                enteredKey.isNotBlank() -> enteredKey
+                                else -> SyncIdentityGenerator.newUnitKey()
                             }
 
                             errorMessage = null
@@ -506,124 +660,130 @@ fun AuthScreen(
                                 email = cleanEmail,
                                 isLoggedIn = true
                             )
-                            // Confirm the e-mail with a code before signing in.
-                            pendingProfile = prof
+                            if (cleanEmail.isNotEmpty() && selectedTab == 0) {
+                                // Verification dialog lets user confirm code OR skip so mail outages never block entry.
+                                pendingProfile = prof
+                            } else {
+                                onCompleteAuth(prof)
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("submit_auth_button"),
-                        height = 52.dp,
+                        height = 54.dp,
                         cornerRadius = 16.dp
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Offline Mode Entry Button
-                    Button(
-                        onClick = {
-                            if (!consentAgreed) {
-                                errorMessage = "Для входа необходимо подтвердить согласие с условиями!"
-                                return@Button
-                            }
-                            val cleanCallsign = callsign.trim().ifEmpty { "Пользователь" }
-                            val cleanUnitName = unitName.trim().ifEmpty { "Основной склад" }
-                            val cleanKey = unitKey.trim()
-                            val cleanEmail = email.trim()
-
-                            val prof = (currentProfile ?: UserProfile()).copy(
-                                callsign = cleanCallsign,
-                                unitName = cleanUnitName,
-                                unitKey = cleanKey,
-                                email = cleanEmail,
-                                isLoggedIn = true
+                    if (selectedTab == 0) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                if (!consentAgreed) {
+                                    errorMessage = "Отметьте согласие с условиями, чтобы продолжить."
+                                    return@Button
+                                }
+                                val cleanCallsign = callsign.trim().ifEmpty { "Пользователь" }
+                                val cleanUnitName = unitName.trim().ifEmpty { "Основной склад" }
+                                val cleanEmail = email.trim().lowercase()
+                                if (cleanEmail.isNotEmpty() &&
+                                    !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()
+                                ) {
+                                    errorMessage = "Проверьте формат Email или оставьте поле пустым."
+                                    return@Button
+                                }
+                                errorMessage = null
+                                val prof = (currentProfile ?: UserProfile()).copy(
+                                    callsign = cleanCallsign,
+                                    unitName = cleanUnitName,
+                                    unitKey = "",
+                                    email = cleanEmail,
+                                    isLoggedIn = true
+                                )
+                                onCompleteAuth(prof)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp)
+                                .testTag("offline_auth_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = TacticalSurfaceLight,
+                                contentColor = TacticalTextSecondary
+                            ),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WifiOff,
+                                contentDescription = "Офлайн",
+                                modifier = Modifier.size(16.dp)
                             )
-                            onCompleteAuth(prof)
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp)
-                            .testTag("offline_auth_button"),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = TacticalSurfaceLight,
-                            contentColor = TacticalTextSecondary
-                        ),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.WifiOff,
-                            contentDescription = "Офлайн",
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Автономный вход (без интернета)", fontSize = 12.sp)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Войти только офлайн (без облака)", fontSize = 12.sp)
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Offline-First Notice Badge
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(TacticalSurface.copy(alpha = 0.8f))
-                    .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(TacticalSurface.copy(alpha = 0.85f))
+                    .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(10.dp))
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Security,
+                    imageVector = Icons.Rounded.Security,
                     contentDescription = "Безопасность",
                     tint = SageGreenPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Все данные сохраняются локально на устройстве (Offline-First) и автоматически синхронизируются при наличии сети.",
+                    text = "Данные хранятся локально (Offline-First) и безопасно синхронизируются по вашему личному ключу при наличии сети.",
                     color = TacticalTextMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp
+                    fontSize = 10.5.sp,
+                    lineHeight = 13.5.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Footer Legal Document Links
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+            // Direct Telegram support link
+            TextButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.SUPPORT_BOT))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }
             ) {
-                Text(
-                    text = "Политика конфиденциальности",
-                    color = SageGreenBright,
-                    fontSize = 11.sp,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable {
-                        legalDialogTab = LegalDocumentTab.PRIVACY
-                        showLegalDialog = true
-                    }
+                Icon(
+                    imageVector = Icons.Rounded.SupportAgent,
+                    contentDescription = null,
+                    tint = SageGreenBright,
+                    modifier = Modifier.size(16.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "•", color = TacticalTextMuted, fontSize = 11.sp)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Пользовательское соглашение",
+                    text = "Нужна помощь? Telegram @kapterka_help_bot",
                     color = SageGreenBright,
-                    fontSize = 11.sp,
-                    textDecoration = TextDecoration.Underline,
-                    modifier = Modifier.clickable {
-                        legalDialogTab = LegalDocumentTab.TERMS
-                        showLegalDialog = true
-                    }
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
+
+            Text(
+                text = "v${com.example.BuildConfig.VERSION_NAME} • сборка ${com.example.BuildConfig.VERSION_CODE}",
+                color = TacticalTextDim,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace
+            )
         }
 
-        // Render In-App Legal Documents Dialog
         if (showLegalDialog) {
             LegalDocumentsDialog(
                 initialTab = legalDialogTab,
@@ -636,4 +796,3 @@ fun AuthScreen(
         }
     }
 }
-

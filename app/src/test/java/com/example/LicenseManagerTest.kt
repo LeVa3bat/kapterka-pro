@@ -165,12 +165,43 @@ class LicenseManagerTest {
             "kapterka_fighter_license_prefs",
             Context.MODE_PRIVATE
         )
-        val fourDaysAgo = System.currentTimeMillis() - 4L * 24L * 60L * 60L * 1000L
-        licenseManager.syncServerDemoStartTime(fourDaysAgo)
+        val fifteenDaysAgo = System.currentTimeMillis() - 15L * 24L * 60L * 60L * 1000L
+        licenseManager.syncServerDemoStartTime(fifteenDaysAgo)
 
-        assertEquals(fourDaysAgo, prefs.getLong("demo_first_launch_time", 0L))
+        assertEquals(fifteenDaysAgo, prefs.getLong("demo_first_launch_time", 0L))
         assertFalse(licenseManager.licenseStatus.value.isDemoActive)
         assertEquals(0, licenseManager.licenseStatus.value.demoDaysLeft)
+    }
+
+    @Test
+    fun testDemoRemainsActiveFor14Days() {
+        licenseManager.refreshLicenseStatus()
+        val tenDaysAgo = System.currentTimeMillis() - 10L * 24L * 60L * 60L * 1000L
+        licenseManager.syncServerDemoStartTime(tenDaysAgo)
+
+        assertTrue(licenseManager.licenseStatus.value.isDemoActive)
+        assertTrue(
+            "Expected 4..5 demo days left after 10 days, got ${licenseManager.licenseStatus.value.demoDaysLeft}",
+            licenseManager.licenseStatus.value.demoDaysLeft in 4..5
+        )
+        assertFalse(licenseManager.licenseStatus.value.hasExpiredProLicense)
+    }
+
+    @Test
+    fun testExpiredProSetsHasExpiredProLicenseFlag() {
+        val past = System.currentTimeMillis() - 120_000L
+        context.getSharedPreferences("kapterka_fighter_license_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("active_license_key", licenseManager.generateLicenseKey())
+            .putLong("license_expires_at", past)
+            .commit()
+
+        licenseManager.refreshLicenseStatus()
+        val status = licenseManager.licenseStatus.value
+        assertFalse(status.isProActive)
+        assertTrue(status.hasExpiredProLicense)
+        assertEquals(past, status.lastExpiredAtMillis)
+        assertEquals("Лицензия PRO истекла", status.activationSource)
     }
 
     @Test

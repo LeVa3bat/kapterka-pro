@@ -165,7 +165,8 @@ fun MainDashboardScreen(
     onReorderPoints: (List<WarehousePoint>) -> Unit = {},
     onDeletePoint: (String) -> Unit = {},
     onReturnClick: () -> Unit = {},
-    pendingRequisitionsCount: Int = 0
+    pendingRequisitionsCount: Int = 0,
+    licenseStatus: com.example.data.license.FighterLicenseStatus? = null
 ) {
     var selectedPointFilterId by remember { mutableStateOf<String?>(null) } // null = Все склады
     var adjustingStock by remember { mutableStateOf<PendingAdjustStock?>(null) }
@@ -386,7 +387,8 @@ fun MainDashboardScreen(
         item {
             DemoBanner(
                 profile = profile,
-                onBannerClick = onBannerClick
+                onBannerClick = onBannerClick,
+                licenseStatus = licenseStatus
             )
         }
 

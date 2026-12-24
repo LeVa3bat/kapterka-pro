@@ -373,7 +373,12 @@ fun KapterkaAppRoot(viewModel: KapterkaViewModel, isDarkTheme: Boolean = false) 
         if (isProOrDemoActive) {
             onGranted()
         } else {
-            showProRequired("Демо-период (3 дня) истёк. Для $actionName требуется лицензия PRO.")
+            val msg = if (licenseStatus.hasExpiredProLicense) {
+                "Срок лицензии PRO истёк. Для $actionName продлите PRO (от 290 ₽)."
+            } else {
+                "Демо-период (14 дней) истёк. Для $actionName требуется лицензия PRO (от 290 ₽)."
+            }
+            showProRequired(msg)
         }
     }
 
@@ -557,7 +562,8 @@ fun KapterkaAppRoot(viewModel: KapterkaViewModel, isDarkTheme: Boolean = false) 
                             onReorderPoints = { viewModel.reorderWarehousePoints(it) },
                             onDeletePoint = { viewModel.deleteWarehousePoint(it) },
                             onReturnClick = { showReturnDialog = true },
-                            pendingRequisitionsCount = requisitions.count { it.status == com.example.data.model.RequestStatus.PENDING }
+                            pendingRequisitionsCount = requisitions.count { it.status == com.example.data.model.RequestStatus.PENDING },
+                            licenseStatus = licenseStatus
                         )
                     }
 
@@ -704,7 +710,8 @@ fun KapterkaAppRoot(viewModel: KapterkaViewModel, isDarkTheme: Boolean = false) 
                                     excelReportInitialTab = points.size + 3
                                     showExcelReportDialog = true
                                 }
-                            }
+                            },
+                            licenseStatus = licenseStatus
                         )
                     }
                 }
@@ -846,7 +853,10 @@ fun KapterkaAppRoot(viewModel: KapterkaViewModel, isDarkTheme: Boolean = false) 
             onResumeSync = { viewModel.resumeSync() },
             onDeleteCloudData = { viewModel.deleteCloudDataAndPauseSync() },
             onDismiss = { showUnitKeySyncDialog = false },
-            profileMode = workspaceProfileMode
+            profileMode = workspaceProfileMode,
+            onEnableCloudSync = {
+                viewModel.updateUnitKey(com.example.data.sync.SyncIdentityGenerator.newUnitKey())
+            }
         )
     }
 

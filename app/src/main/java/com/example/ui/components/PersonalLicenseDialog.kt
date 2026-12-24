@@ -142,6 +142,9 @@ fun PersonalLicenseDialog(
     val activeKey = justPaidKey ?: licenseStatus.licenseKey.takeIf { it.isNotBlank() }
     val profileEmail = profile?.email?.trim().orEmpty()
     var checkoutEmail by remember(profileEmail) { mutableStateOf(profileEmail) }
+    var editingEmail by remember(profileEmail) {
+        mutableStateOf(profileEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(profileEmail).matches())
+    }
     val email = checkoutEmail.trim().ifBlank { profileEmail }
     val isEmailValid = email.isNotBlank() && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
     val callsign = profile?.callsign?.trim().orEmpty()
@@ -204,23 +207,44 @@ fun PersonalLicenseDialog(
                         else -> {
                             PulsingBadge()
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("Склад PRO", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                             Text(
-                                if (licenseStatus.isDemoActive) {
-                                    "Демо: осталось ${licenseStatus.demoDaysLeft} дн. • далее 1 склад и 15 позиций"
-                                } else {
-                                    "Базовый режим: 1 склад, до 15 позиций"
+                                if (licenseStatus.hasExpiredProLicense) "Продлить Склад PRO" else "Склад PRO",
+                                color = Color.White,
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                when {
+                                    licenseStatus.hasExpiredProLicense -> "Ваши данные сохранены • при продлении доступ вернётся сразу"
+                                    licenseStatus.isDemoActive -> "Демо: осталось ${licenseStatus.demoDaysLeft} дн. • далее 1 склад и 15 позиций"
+                                    else -> "Базовый режим: 1 склад, до 15 позиций"
                                 },
-                                color = if (licenseStatus.isDemoActive) Color.White.copy(alpha = 0.88f) else Color(0xFFFFC2B3),
+                                color = when {
+                                    licenseStatus.hasExpiredProLicense -> Color(0xFFFFE0A3)
+                                    licenseStatus.isDemoActive -> Color.White.copy(alpha = 0.88f)
+                                    else -> Color(0xFFFFC2B3)
+                                },
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text("$price ₽", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black)
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("за ${selectedPlan.title}", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
                             }
+                            val savingsCaption = when (selectedPlan) {
+                                ProPlanOption.DAYS_30 -> "9,7 ₽ / день · без автосписаний"
+                                ProPlanOption.DAYS_90 -> "8,3 ₽ / день · экономия 14%"
+                                ProPlanOption.DAYS_365 -> "5,5 ₽ / день · максимальная выгода −43%"
+                            }
+                            Text(
+                                text = savingsCaption,
+                                color = Color(0xFFA7F3D0),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
                         }
                     }
                 }
@@ -273,7 +297,11 @@ fun PersonalLicenseDialog(
                                 val isSelected = plan == selectedPlan
                                 val optPrice = planPrice(plan)
                                 val formattedPrice = "%,d ₽".format(java.util.Locale("ru"), optPrice).replace(',', ' ')
-                                val subBadge = plan.badge.ifEmpty { "${(optPrice / plan.days).coerceAtLeast(1)} ₽/день" }
+                                val subBadge = when (plan) {
+                                    ProPlanOption.DAYS_30 -> "9,7 ₽/день"
+                                    ProPlanOption.DAYS_90 -> "ХИТ −14%"
+                                    ProPlanOption.DAYS_365 -> "−43%"
+                                }
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -326,9 +354,9 @@ fun PersonalLicenseDialog(
                             }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        if (profileEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(profileEmail).matches()) {
+                        if (editingEmail) {
                             Text(
-                                "Укажите Email для получения и восстановления ключа PRO:",
+                                "Куда прислать ключ PRO и чек НПД:",
                                 color = TacticalTextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -348,6 +376,31 @@ fun PersonalLicenseDialog(
                                     unfocusedTextColor = TacticalTextPrimary
                                 )
                             )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(TacticalSurfaceLight)
+                                    .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Ключ придёт на: $email",
+                                    color = TacticalTextSecondary,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "Изменить",
+                                    color = SageGreenBright,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clickable { editingEmail = true }
+                                )
+                            }
                         }
                         Volumetric3DButton(
                             text = if (paymentCreatingInProgress) "Создаём счёт ЮKassa…" else "Оплатить $price ₽",
@@ -361,6 +414,23 @@ fun PersonalLicenseDialog(
                             extrusionColor = Color(0xFF92400E),
                             contentColor = Color(0xFF1C1405)
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                        ) {
+                            listOf("СБП", "МИР", "SberPay", "Без автосписаний").forEach { label ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(TacticalSurfaceLight)
+                                        .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 7.dp, vertical = 4.dp)
+                                ) {
+                                    Text(label, color = TacticalTextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
+                            }
+                        }
                     } else {
                         Column(
                             modifier = Modifier
@@ -373,7 +443,7 @@ fun PersonalLicenseDialog(
                         ) {
                             Text("Ждём оплату", color = TacticalGoldText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                "Завершите оплату в банке, вернитесь в приложение и нажмите кнопку ниже.",
+                                "Завершите оплату в банке, вернитесь в приложение — проверка идёт автоматически или по кнопке ниже.",
                                 color = TacticalTextSecondary,
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center
@@ -411,12 +481,19 @@ fun PersonalLicenseDialog(
                                     Text("Выбрать другой срок", color = TacticalTextMuted, fontSize = 12.5.sp)
                                 }
                             }
+                            TextButton(onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.SUPPORT_BOT)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                }
+                            }) {
+                                Text("Помощь с оплатой в Telegram @kapterka_help_bot", color = SageGreenBright, fontSize = 12.sp)
+                            }
                         }
                     }
                     Text(
-                        "Платёж обрабатывает ЮKassa (СБП / МИР / SberPay). Данные карты приложение не видит.",
+                        "При продлении дни суммируются · Без автосписаний · Чек НПД «Мой налог»",
                         color = TacticalTextMuted,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
@@ -428,14 +505,14 @@ fun PersonalLicenseDialog(
                     Benefit(
                         Icons.Rounded.Description,
                         "Отчёты Excel (.xlsx)",
-                        if (profileMode.isMilitary) "Формы № 8 и № 18, акт списания и сводные"
-                        else "Оборотная ТМЦ, М-11 / ТОРГ-13, МБ-7 и акт МБ-8"
+                        if (profileMode.isMilitary) "Форма № 8 (ОКУД 6002203), Форма № 18 (ОКУД 0504042), акт списания"
+                        else "М-11 / ТОРГ-13, МБ-7, акт МБ-8 и оборотная ведомость ТМЦ"
                     )
                     Benefit(
                         Icons.Rounded.Sync,
                         "Безлимит складов и синхронизация",
-                        if (profileMode.isMilitary) "неограниченно точек, позиций, заявок и QR-подключение"
-                        else "неограниченно складов, позиций, заявок и QR-подключение"
+                        if (profileMode.isMilitary) "Все службы МТО, КЗ и точки без лимитов, заявки и QR-связь подразделения"
+                        else "Безлимит складов, позиций, перемещений, возвратов и QR-связь команды"
                     )
                     Benefit(Icons.Rounded.Shield, "Лицензия хранится на сервере", "не пропадёт при переустановке и смене телефона")
                     Benefit(Icons.Rounded.MarkEmailRead, "Ключ на Email • самозанятый (НПД)", "оплата через ЮKassa (СБП / МИР), чек «Мой налог»")

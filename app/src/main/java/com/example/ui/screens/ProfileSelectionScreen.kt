@@ -42,9 +42,6 @@ fun ProfileSelectionScreen(
 ) {
     var selected by remember(initialSelection) { mutableStateOf(initialSelection) }
     var applyStarterSet by remember(isReconfigureMode) { mutableStateOf(true) }
-    var showSpecialModes by remember(isReconfigureMode, initialSelection) {
-        mutableStateOf(isReconfigureMode && initialSelection == WorkspaceProfileMode.MILITARY)
-    }
 
     Column(
         modifier = Modifier
@@ -56,8 +53,8 @@ fun ProfileSelectionScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Spacer(modifier = Modifier.height(4.dp))
 
@@ -75,7 +72,7 @@ fun ProfileSelectionScreen(
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = if (isReconfigureMode) "СМЕНА ПРОФИЛЯ И СКЛАДОВ" else "ПЕРВЫЙ ЗАПУСК • ВЫБОР ПРОФИЛЯ",
+                    text = if (isReconfigureMode) "СМЕНА ПРОФИЛЯ И СКЛАДОВ" else "ШАГ 2 ИЗ 2 • ВЫБОР ПРОФИЛЯ",
                     color = SageGreenBright,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -107,29 +104,27 @@ fun ProfileSelectionScreen(
         Text(
             text = if (isReconfigureMode) "Выберите профиль склада" else "Как вы будете вести склад?",
             color = TacticalTextPrimary,
-            fontSize = 26.sp,
+            fontSize = 23.sp,
             fontWeight = FontWeight.ExtraBold,
-            lineHeight = 31.sp
+            lineHeight = 27.sp
         )
         Text(
             text = if (isReconfigureMode) {
                 "Выберите режим учёта — подстроим склады, кнопки операций, справочник и формы Excel."
             } else {
-                "Подберём готовый справочник, стартовые склады и нужные бланки отчётов Excel. Профиль можно переключить позже в настройках."
+                "Готовый справочник, склады и бланки Excel под ваши задачи. Профиль можно сменить позже."
             },
             color = TacticalTextSecondary,
-            fontSize = 13.5.sp,
-            lineHeight = 19.sp
+            fontSize = 12.5.sp,
+            lineHeight = 17.sp
         )
-
-        Spacer(modifier = Modifier.height(4.dp))
 
         ProfileOptionCard(
             mode = WorkspaceProfileMode.CIVILIAN,
             selected = selected == WorkspaceProfileMode.CIVILIAN,
             title = "Склад, мастерская, СТО",
-            subtitle = "Готовый справочник инструмента, запчастей, СИЗ и ТМЦ",
-            description = "Готовый справочник (64 позиции в 8 категориях), 3 склада и официальные бланки: накладная М-11 / ТОРГ-13, ведомость выдачи МБ-7, акт МБ-8.",
+            subtitle = "Инструмент, запчасти, СИЗ и ТМЦ",
+            description = "Готовый справочник (64 позиции, 8 категорий), 3 склада, возврат и бланки Excel: М-11 / ТОРГ-13, МБ-7, МБ-8.",
             chips = listOf("64 позиции", "8 категорий", "М-11 / МБ-7 / МБ-8"),
             icon = Icons.Rounded.Build,
             accent = TacticalEmerald,
@@ -139,11 +134,25 @@ fun ProfileSelectionScreen(
         )
 
         ProfileOptionCard(
+            mode = WorkspaceProfileMode.MILITARY,
+            selected = selected == WorkspaceProfileMode.MILITARY,
+            title = "Подразделение / Спецучёт",
+            subtitle = "Службы МТО и ведомости Ф-8 / Ф-18",
+            description = "Каталог по службам (РАВ, БПЛА, Связь, Вещевая, ГСМ, Мед), КЗ и точки, точные бланки Форма № 8 и Форма № 18.",
+            chips = listOf("Все службы", "Форма № 8", "Форма № 18"),
+            icon = Icons.Rounded.MilitaryTech,
+            accent = TacticalGold,
+            accentBg = TacticalGoldDark,
+            onClick = { selected = WorkspaceProfileMode.MILITARY },
+            testTag = "profile_option_military"
+        )
+
+        ProfileOptionCard(
             mode = WorkspaceProfileMode.EMPTY,
             selected = selected == WorkspaceProfileMode.EMPTY,
             title = "Пустой склад (с нуля)",
-            subtitle = "Чистый лист — всё на ваше усмотрение",
-            description = "Один чистый «Основной склад» без предустановленных товаров и чужих категорий. Удобно, если хотите завести только свою номенклатуру.",
+            subtitle = "Чистый лист — только ваши позиции",
+            description = "Один «Основной склад» без предустановленных товаров и чужих категорий. Только ваша номенклатура.",
             chips = listOf("1 склад", "0 лишних строк", "Свободный учёт"),
             icon = Icons.Rounded.AddBox,
             accent = TacticalTeal,
@@ -151,36 +160,6 @@ fun ProfileSelectionScreen(
             onClick = { selected = WorkspaceProfileMode.EMPTY },
             testTag = "profile_option_empty"
         )
-
-        if (isReconfigureMode) {
-            if (!showSpecialModes) {
-                TextButton(
-                    onClick = { showSpecialModes = true },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text(
-                        text = "Специальные формы (Ф-8 / Ф-18)",
-                        color = TacticalTextMuted,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            } else {
-                ProfileOptionCard(
-                    mode = WorkspaceProfileMode.MILITARY,
-                    selected = selected == WorkspaceProfileMode.MILITARY,
-                    title = "Воинский учёт / Подразделение",
-                    subtitle = "Штатные службы МТО и уставная отчётность МО РФ",
-                    description = "Полный каталог по службам (РАВ, БПЛА, Связь, Вещевая, ГСМ, Мед), КЗ и точки, точные бланки Форма № 8 (ОКУД 6002203) и Форма № 18 (ОКУД 0504042).",
-                    chips = listOf("Все службы", "Форма № 8", "Форма № 18"),
-                    icon = Icons.Rounded.MilitaryTech,
-                    accent = TacticalGold,
-                    accentBg = TacticalGoldDark,
-                    onClick = { selected = WorkspaceProfileMode.MILITARY },
-                    testTag = "profile_option_military"
-                )
-            }
-        }
 
         if (isReconfigureMode) {
             Row(
@@ -265,7 +244,7 @@ fun ProfileSelectionScreen(
                 .padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
             com.example.ui.components.Volumetric3DButton(
-                text = if (isReconfigureMode) "Применить профиль" else "Начать работу",
+                text = if (isReconfigureMode) "Применить профиль" else "Начать работу (14 дней PRO)",
                 onClick = {
                     if (isReconfigureMode && onConfirmReconfigure != null) {
                         onConfirmReconfigure(selected, applyStarterSet)
@@ -316,7 +295,7 @@ private fun ProfileOptionCard(
                         )
                     ) else Modifier
                 )
-                .padding(14.dp)
+                .padding(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -324,8 +303,8 @@ private fun ProfileOptionCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(accentBg),
                     contentAlignment = Alignment.Center
                 ) {
@@ -333,21 +312,21 @@ private fun ProfileOptionCard(
                         imageVector = icon,
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
                         color = TacticalTextPrimary,
-                        fontSize = 15.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = subtitle,
                         color = TacticalTextMuted,
-                        fontSize = 11.5.sp
+                        fontSize = 11.sp
                     )
                 }
                 if (selected) {
@@ -355,28 +334,28 @@ private fun ProfileOptionCard(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = "Выбрано",
                         tint = SageGreenPrimary,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(20.dp)
                             .clip(CircleShape)
                             .border(1.5.dp, TacticalBorder, CircleShape)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(7.dp))
 
             Text(
                 text = description,
                 color = TacticalTextSecondary,
-                fontSize = 12.sp,
-                lineHeight = 17.sp
+                fontSize = 11.5.sp,
+                lineHeight = 15.5.sp
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(7.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

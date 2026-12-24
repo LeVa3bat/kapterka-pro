@@ -36,7 +36,12 @@ const WEB_USERS = 'srv_web_users';
 const WEB_SESSIONS = 'srv_web_sessions';
 const WEB_EMAIL_CODES = 'srv_web_email_codes';
 const WEB_SESSION_TTL_MS = 30 * DAY_MS;
+const DEMO_DURATION_DAYS = 14;
 const LICENSE_DELIVERIES = 'srv_license_deliveries';
+const LICENSE_REMINDERS = 'srv_license_reminders';
+const REMINDER_BATCH_SIZE = 3;
+const REMINDER_EXPIRING_WINDOW_MS = 3 * DAY_MS;
+const REMINDER_EXPIRED_MAX_AGE_MS = 7 * DAY_MS;
 const DELIVERY_LEASE_MS = 2 * 60 * 1000;
 const DELIVERY_BATCH_SIZE = 3;
 const COMMIT_ATTEMPTS = 5;
@@ -60,15 +65,15 @@ const licenseEmailLastSentAt = new Map();
 // ---------------------------------------------------------------- config
 
 export function getConfig(env = {}) {
-  const amount = Number(env.PAYMENT_AMOUNT_RUB || 490);
-  const amount90 = Number(env.PAYMENT_AMOUNT_90_RUB || 1190);
-  const amount365 = Number(env.PAYMENT_AMOUNT_365_RUB || 3490);
+  const amount = Number(env.PAYMENT_AMOUNT_RUB || 290);
+  const amount90 = Number(env.PAYMENT_AMOUNT_90_RUB || 750);
+  const amount365 = Number(env.PAYMENT_AMOUNT_365_RUB || 1990);
   return {
     shopId: String(env.YOOKASSA_SHOP_ID || '1450722'),
     secretKey: String(env.YOOKASSA_SECRET_KEY || ''),
-    amountRub: Number.isFinite(amount) && amount > 0 ? amount : 490,
-    amount90Rub: Number.isFinite(amount90) && amount90 > 0 ? amount90 : 1190,
-    amount365Rub: Number.isFinite(amount365) && amount365 > 0 ? amount365 : 3490,
+    amountRub: Number.isFinite(amount) && amount > 0 ? amount : 290,
+    amount90Rub: Number.isFinite(amount90) && amount90 > 0 ? amount90 : 750,
+    amount365Rub: Number.isFinite(amount365) && amount365 > 0 ? amount365 : 1990,
     projectId: String(env.FIREBASE_PROJECT_ID || 'kapterka-pro'),
     serviceAccount: readServiceAccount(env),
     adminSecretSha256: String(env.ADMIN_API_SECRET_SHA256 || '').trim().toLowerCase(),
@@ -812,7 +817,7 @@ async function persistPaymentLicense(db, tariff, paymentId, payment, requestedFi
       }, null));
     }
     await db.commit(writes);
-    return { licenseKey, expiresAt, created: !existing, deliveryPending: Boolean(email && (!delivery || delivery.nextAttemptAt <= now)) };
+    return { licenseKey, expiresAt, callsign, email, created: !existing, deliveryPending: Boolean(email && (!delivery || delivery.nextAttemptAt <= now)) };
   });
 }
 
@@ -863,6 +868,136 @@ async function retryLicenseDeliveries(env) {
   await Promise.all(jobs.map((job) => deliverLicense(db, cfg, job.id).catch((error) => {
     console.error(JSON.stringify({ event: 'license_delivery_retry_failed', error: error?.message || 'Unknown error' }));
   })));
+}
+
+// Sends at most REMINDER_BATCH_SIZE gentle renewal reminders per cron tick:
+// once when a paid PRO license has <= 3 days remaining, and once within 7 days
+// after it expired (never re-notifying older historical keys or already-renewed owners).
+async function sendExpiringLicenseReminders(env) {
+  const cfg = getConfig(env);
+  if (!cfg.serviceAccount || !emailReady(cfg)) return;
+  const db = new Firestore(cfg);
+  const now = Date.now();
+  const rows = (await db.list(LICENSES)).map(normalizeLicense).filter((l) => l && l.licenseKey && l.status === 'ACTIVE');
+
+  const maxExpiryByEmail = new Map();
+  const maxExpiryByFighter = new Map();
+  for (const l of rows) {
+    const mail = cleanEmail(l.email);
+    if (mail) maxExpiryByEmail.set(mail, Math.max(maxExpiryByEmail.get(mail) || 0, l.expiresAt));
+    if (l.fighterId) maxExpiryByFighter.set(l.fighterId, Math.max(maxExpiryByFighter.get(l.fighterId) || 0, l.expiresAt));
+  }
+
+  // Keep only the latest relevant license per owner email to avoid duplicate reminders.
+  const latestByEmail = new Map();
+  for (const l of rows) {
+    const mail = cleanEmail(l.email);
+    if (!mail) continue;
+    const ownerMax = Math.max(
+      maxExpiryByEmail.get(mail) || 0,
+      l.fighterId ? (maxExpiryByFighter.get(l.fighterId) || 0) : 0
+    );
+    if (ownerMax > now + REMINDER_EXPIRING_WINDOW_MS) continue;
+    const isExpiring = l.expiresAt > now && (l.expiresAt - now) <= REMINDER_EXPIRING_WINDOW_MS;
+    const isRecentlyExpired = l.expiresAt <= now && (now - l.expiresAt) <= REMINDER_EXPIRED_MAX_AGE_MS;
+    if (!isExpiring && !isRecentlyExpired) continue;
+    const prev = latestByEmail.get(mail);
+    if (!prev || l.expiresAt > prev.license.expiresAt) {
+      latestByEmail.set(mail, { license: l, email: mail, kind: isExpiring ? 'expiring_3d' : 'expired_1d' });
+    }
+  }
+
+  const candidates = [...latestByEmail.values()].sort((a, b) => a.license.expiresAt - b.license.expiresAt);
+  let sentCount = 0;
+
+  for (const item of candidates) {
+    if (sentCount >= REMINDER_BATCH_SIZE) break;
+    const { license, email, kind } = item;
+    const rem = await db.get(LICENSE_REMINDERS, license.licenseKey);
+    if (Number(rem?.leaseUntil || 0) > now) continue;
+    const markerField = kind === 'expiring_3d' ? 'expiringForExpiresAt' : 'expiredForExpiresAt';
+    const sentField = kind === 'expiring_3d' ? 'expiringSentAt' : 'expiredSentAt';
+    if (Number(rem?.[markerField] || 0) === license.expiresAt) continue;
+
+    const leaseOwner = crypto.randomUUID();
+    try {
+      await db.commit([db.write(LICENSE_REMINDERS, license.licenseKey, {
+        licenseKey: license.licenseKey,
+        email,
+        leaseOwner,
+        leaseUntil: now + DELIVERY_LEASE_MS
+      }, rem)]);
+    } catch (error) {
+      if (commitConflict(error)) continue;
+      throw error;
+    }
+
+    const daysLeft = Math.max(1, Math.ceil((license.expiresAt - now) / DAY_MS));
+    const displayName = cleanText(license.callsign, 80);
+    const expiryLabel = moscowTime(license.expiresAt);
+    const subject = kind === 'expiring_3d'
+      ? `«Склад PRO» заканчивается через ${daysLeft} дн. — продлите от ${cfg.amountRub} ₽`
+      : 'Срок «Склад PRO» истёк — ваши данные сохранены';
+    const title = kind === 'expiring_3d'
+      ? `До окончания PRO осталось ${daysLeft} дн.`
+      : 'Срок лицензии PRO истёк';
+    const lines = kind === 'expiring_3d'
+      ? [
+          `${displayName ? displayName + ', з' : 'З'}дравствуйте! Ваша лицензия «Склад PRO» действует до ${expiryLabel} (МСК).`,
+          'При продлении оплаченные дни суммируются, а все склады, остатки и история остаются на месте.',
+          `Обновлённые тарифы без автосписаний: 30 дней — ${cfg.amountRub} ₽, 90 дней — ${cfg.amount90Rub} ₽, 365 дней — ${cfg.amount365Rub} ₽.`,
+          'Продлить онлайн: https://skladpro-app.ru/#tabPayment',
+          'Вопросы и помощь: https://t.me/kapterka_help_bot'
+        ]
+      : [
+          `${displayName ? displayName + ', з' : 'З'}дравствуйте! Лицензия «Склад PRO» завершилась ${expiryLabel} (МСК).`,
+          'Все ваши склады, остатки и история сохранены локально. Базовый режим продолжает работать бесплатно (1 склад, до 15 позиций).',
+          `Чтобы вернуть облачную синхронизацию, безлимит складов и Excel, продлите PRO от ${cfg.amountRub} ₽: 30 дней — ${cfg.amountRub} ₽, 90 дней — ${cfg.amount90Rub} ₽, 365 дней — ${cfg.amount365Rub} ₽.`,
+          'Продлить онлайн: https://skladpro-app.ru/#tabPayment',
+          'Вопросы и помощь: https://t.me/kapterka_help_bot'
+        ];
+
+    let sent = false;
+    try {
+      await sendEmail(cfg, {
+        toEmail: email,
+        toName: displayName,
+        subject,
+        title,
+        lines
+      });
+      sent = true;
+    } catch (error) {
+      console.error(JSON.stringify({ event: 'license_reminder_email_failed', kind, reason: mailReason(error) }));
+    }
+
+    await withCommitRetry(async () => {
+      const current = await db.get(LICENSE_REMINDERS, license.licenseKey);
+      if (!current || current.leaseOwner !== leaseOwner) return;
+      const patch = { leaseOwner: '', leaseUntil: 0 };
+      if (sent) {
+        patch[markerField] = license.expiresAt;
+        patch[sentField] = Date.now();
+      }
+      await db.commit([db.write(LICENSE_REMINDERS, license.licenseKey, patch, current)]);
+    });
+
+    if (sent) {
+      sentCount++;
+      const tgText = kind === 'expiring_3d'
+        ? `⏰ <b>Через ${daysLeft} дн. заканчивается PRO</b>\n` +
+          `Имя: <b>${escapeHtml(displayName || 'Пользователь')}</b>\n` +
+          `Email: <code>${escapeHtml(email)}</code>\n` +
+          `До: <b>${escapeHtml(expiryLabel)} (МСК)</b>\n` +
+          `Ключ: <code>${escapeHtml(maskKey(license.licenseKey))}</code>`
+        : `⚠️ <b>Истёк срок PRO</b>\n` +
+          `Имя: <b>${escapeHtml(displayName || 'Пользователь')}</b>\n` +
+          `Email: <code>${escapeHtml(email)}</code>\n` +
+          `Истекла: <b>${escapeHtml(expiryLabel)} (МСК)</b>\n` +
+          `Ключ: <code>${escapeHtml(maskKey(license.licenseKey))}</code>`;
+      await sendTelegram(cfg, tgText);
+    }
+  }
 }
 
 async function reconcilePayments(env) {
@@ -976,7 +1111,15 @@ async function processPayment(ctx, paymentId, requestedFighterId, trustedWebhook
     }));
   }
   if (issued.created && ctx.hasBackground) {
-    ctx.background(sendTelegram(cfg, '✅ <b>Оплата подтверждена</b>\nКлюч: <code>' + escapeHtml(maskKey(issued.licenseKey)) + '</code>'));
+    ctx.background(sendTelegram(
+      cfg,
+      '✅ <b>Оплата PRO подтверждена</b>\n' +
+      'Имя: <b>' + escapeHtml(issued.callsign || 'Пользователь') + '</b>\n' +
+      'Email: <code>' + escapeHtml(issued.email || '—') + '</code>\n' +
+      'Тариф: <b>' + tariff.amountRub + ' ₽ (' + tariff.days + ' дн.)</b>\n' +
+      'Действует до: <b>' + escapeHtml(moscowTime(issued.expiresAt)) + ' (МСК)</b>\n' +
+      'Ключ: <code>' + escapeHtml(maskKey(issued.licenseKey)) + '</code>'
+    ));
   }
   return ctx.ok(licenseResponse(status, issued.licenseKey, issued.expiresAt));
 }
@@ -1122,6 +1265,20 @@ const handlers = {
     });
   },
 
+  async pricing(ctx) {
+    const { cfg } = ctx;
+    return ctx.ok({
+      ok: true,
+      demo_days: DEMO_DURATION_DAYS,
+      currency: 'RUB',
+      plans: [
+        { days: 30, amount_rub: cfg.amountRub, product: 'kapterka_pro_30d' },
+        { days: 90, amount_rub: cfg.amount90Rub, product: 'kapterka_pro_90d' },
+        { days: 365, amount_rub: cfg.amount365Rub, product: 'kapterka_pro_365d' }
+      ]
+    });
+  },
+
   // Read-only check of the mail relay: never sends a letter. GET hits doGet,
   // POST with a wrong secret must come back as FORBIDDEN JSON.
   async mail_diag(ctx) {
@@ -1249,6 +1406,7 @@ const handlers = {
       '👤 <b>Имя:</b> ' + escapeHtml(callsign) + '\n' +
       '🏢 <b>Склад / группа:</b> ' + escapeHtml(unitName) + '\n' +
       '🔑 <b>Ключ канала:</b> <code>' + escapeHtml(maskUnitKey(unitKey)) + '</code>\n' +
+      '🔄 <b>Режим:</b> ' + (unitKey ? '☁️ Облачная синхронизация' : '📵 Только офлайн (без облака)') + '\n' +
       '📧 <b>Email:</b> ' + escapeHtml(email || 'Не указан') + '\n' +
       '📅 <b>Время:</b> ' + escapeHtml(moscowTime(now)) + ' (МСК)\n' +
       '📱 <b>Платформа:</b> Android App (' + escapeHtml(deviceModel) + ')'
@@ -2133,6 +2291,9 @@ export default {
     try { await retryLicenseDeliveries(env); } catch (error) {
       console.error(JSON.stringify({ event: 'license_delivery_batch_failed', error: error?.message || 'Unknown error' }));
     }
+    try { await sendExpiringLicenseReminders(env); } catch (error) {
+      console.error(JSON.stringify({ event: 'license_reminder_batch_failed', error: error?.message || 'Unknown error' }));
+    }
   },
 
   async fetch(request, env, execCtx) {
@@ -2185,8 +2346,8 @@ export default {
     const handler = Object.prototype.hasOwnProperty.call(handlers, action) ? handlers[action] : null;
     if (!handler) return ctx.fail(400, 'INVALID_ACTION');
     // State-changing and data-returning actions must be POST; GET is kept for
-    // health and for the legacy 3.5.0 create/check calls only.
-    if (request.method === 'GET' && !['health', 'create', 'pay', 'check'].includes(action)) {
+    // health, pricing and the legacy 3.5.0 create/check calls only.
+    if (request.method === 'GET' && !['health', 'pricing', 'create', 'pay', 'check'].includes(action)) {
       return ctx.fail(405, 'POST_REQUIRED');
     }
 
