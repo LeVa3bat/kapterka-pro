@@ -30,7 +30,9 @@ data class FighterLicenseStatus(
     val lastSavedKey: String = "",
     val savedKeys: List<String> = emptyList(),
     val isDemoActive: Boolean = true,
-    val demoDaysLeft: Int = 3
+    val demoDaysLeft: Int = LicenseManager.DEMO_DURATION_DAYS,
+    val hasExpiredProLicense: Boolean = false,
+    val lastExpiredAtMillis: Long = 0L
 )
 
 class LicenseManager(
@@ -38,6 +40,10 @@ class LicenseManager(
     private val dao: KapterkaDao,
     private val scope: CoroutineScope
 ) {
+    companion object {
+        const val DEMO_DURATION_DAYS = 14
+    }
+
     private val TAG = "LicenseManager"
     private val backend = LicenseBackendService()
     private val PREFS_NAME = "kapterka_fighter_license_prefs"
@@ -185,7 +191,7 @@ class LicenseManager(
         val lastSaved = vault.getString("vault_active_key", "") ?: key
         val allSaved = getAllSavedKeys()
 
-        // Расчет срока демо-режима (72 часа / 3 дня с момента первого запуска)
+        // Расчет срока демо-режима (14 дней с момента первого запуска)
         val demoStartTime = sp.getLong("demo_first_launch_time", 0L).let {
             if (it <= 0L) {
                 sp.edit().putLong("demo_first_launch_time", now).apply()
@@ -193,11 +199,11 @@ class LicenseManager(
             } else it
         }
         val demoElapsed = (now - demoStartTime).coerceAtLeast(0L)
-        val demoTotalMillis = 3L * 24L * 60L * 60L * 1000L // 3 суток
+        val demoTotalMillis = DEMO_DURATION_DAYS.toLong() * 24L * 60L * 60L * 1000L
         val demoRemainingMillis = (demoTotalMillis - demoElapsed).coerceAtLeast(0L)
         val isDemoActive = demoRemainingMillis > 0L
         val calculatedDemoDays = if (isDemoActive) {
-            ((demoRemainingMillis / (24L * 60L * 60L * 1000L)) + 1).toInt().coerceIn(1, 3)
+            ((demoRemainingMillis / (24L * 60L * 60L * 1000L)) + 1).toInt().coerceIn(1, DEMO_DURATION_DAYS)
         } else {
             0
         }
@@ -250,17 +256,26 @@ class LicenseManager(
             )
         } else {
             // Лицензия истекла или не активирована, но показываем сохраненный ключ бойца
+            val vaultExpires = vault.getLong("vault_expires_at", 0L)
+            val effectivePastExpiry = maxOf(expiresAt, vaultExpires)
+            val hasExpiredPro = effectivePastExpiry > 0L && effectivePastExpiry <= now
             _licenseStatus.value = FighterLicenseStatus(
                 licenseKey = "",
                 isProActive = false,
                 daysRemaining = 0,
-                expiresAtDateFormatted = if (expiresAt > 0) "Истекла" else "Не активирована",
+                expiresAtDateFormatted = if (hasExpiredPro) "Истекла" else "Не активирована",
                 fighterId = fighterId,
-                activationSource = if (isDemoActive) "Демо-период ($calculatedDemoDays дн.)" else "Демо-режим истёк",
+                activationSource = when {
+                    hasExpiredPro -> "Лицензия PRO истекла"
+                    isDemoActive -> "Демо-период ($calculatedDemoDays дн.)"
+                    else -> "Базовый режим (бесплатно)"
+                },
                 lastSavedKey = lastSaved,
                 savedKeys = allSaved,
                 isDemoActive = isDemoActive,
-                demoDaysLeft = calculatedDemoDays
+                demoDaysLeft = calculatedDemoDays,
+                hasExpiredProLicense = hasExpiredPro,
+                lastExpiredAtMillis = if (hasExpiredPro) effectivePastExpiry else 0L
             )
         }
     }
@@ -340,7 +355,7 @@ class LicenseManager(
 
     /**
      * Aligns local demo start timestamp with the server registration timestamp
-     * so reinstalling or logging in again cannot restart the 72-hour trial.
+     * so reinstalling or logging in again cannot restart the 14-day trial.
      */
     fun syncServerDemoStartTime(serverRegisteredAtMillis: Long) {
         if (serverRegisteredAtMillis <= 1_700_000_000_000L) return

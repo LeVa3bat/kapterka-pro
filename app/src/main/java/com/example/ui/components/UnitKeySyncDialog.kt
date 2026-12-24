@@ -107,7 +107,8 @@ fun UnitKeySyncDialog(
     onResumeSync: () -> Unit = {},
     onDeleteCloudData: () -> Unit = {},
     onDismiss: () -> Unit,
-    profileMode: com.example.data.model.WorkspaceProfileMode = com.example.data.model.WorkspaceProfileMode.MILITARY
+    profileMode: com.example.data.model.WorkspaceProfileMode = com.example.data.model.WorkspaceProfileMode.MILITARY,
+    onEnableCloudSync: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val isMil = profileMode.isMilitary
@@ -207,6 +208,33 @@ fun UnitKeySyncDialog(
                     fontSize = 12.sp,
                     lineHeight = 16.sp
                 )
+            } else {
+                SectionCard {
+                    Text(
+                        "Облачная синхронизация выключена",
+                        color = TacticalTextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "Сейчас данные хранятся только на этом телефоне. Включите облако — создастся личный защищённый ключ (kapt_…) и QR-код для второго телефона. Все локальные остатки сохранятся.",
+                        color = TacticalTextMuted,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Volumetric3DButton(
+                        text = "Включить облако и создать QR-код",
+                        icon = Icons.Rounded.Sync,
+                        onClick = {
+                            if (onEnableCloudSync != null) onEnableCloudSync() else onRegenerateKey()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 48.dp,
+                        cornerRadius = 14.dp
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(18.dp))

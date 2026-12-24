@@ -88,7 +88,7 @@ function startStaticServer() {
       const personaVisible = await page.locator('#profiles').isVisible();
       assert.equal(personaVisible, true, `${label}: Path A profile switcher must be visible`);
       await page.locator('.lp-persona-tabs button[data-persona="1"]').click();
-      assert.match(await page.locator('#personaHead').innerText(), /подразделения/i);
+      assert.match(await page.locator('#personaHead').innerText(), /Несколько складов/i);
       await page.locator('.lp-persona-tabs button[data-persona="2"]').click();
       assert.match(await page.locator('#personaHead').innerText(), /Пустой склад/i);
       await page.locator('.lp-persona-tabs button[data-persona="0"]').click();
@@ -101,8 +101,8 @@ function startStaticServer() {
       await page.locator('#lpLedger tbody tr').first().locator('.lp-issue').click();
       assert.equal(await firstQty.innerText(), '8');
       assert.match(await page.locator('#lpJournal').innerText(), /Выдача −3/);
-      await page.locator('[data-ledger-preset="unit"]').click();
-      assert.equal(await firstQty.innerText(), '42');
+      await page.locator('[data-ledger-preset="site"]').click();
+      assert.equal(await firstQty.innerText(), '120');
       await page.locator('[data-ledger-preset="workshop"]').click();
       assert.equal(await firstQty.innerText(), '6');
 

@@ -50,14 +50,14 @@ class UiCrashAndSyncRegressionTest {
         email = "user@example.com",
         isLoggedIn = true,
         isProActive = false,
-        demoDaysLeft = 3
+        demoDaysLeft = 14
     )
 
     private val demoLicense = FighterLicenseStatus(
         fighterId = "FGT-TEST",
         isProActive = false,
         isDemoActive = true,
-        demoDaysLeft = 3
+        demoDaysLeft = 14
     )
 
     @Test
@@ -69,7 +69,7 @@ class UiCrashAndSyncRegressionTest {
                 PersonalLicenseDialog(
                     profile = sampleProfile,
                     licenseStatus = demoLicense,
-                    yooKassaConfig = YooKassaConfig(priceRubles = 490),
+                    yooKassaConfig = YooKassaConfig(priceRubles = 290),
                     onPayYooKassaPlanClick = { paidDays = it },
                     onActivateLicenseKey = {},
                     onTestPaymentConfirm = {},
@@ -346,7 +346,7 @@ class UiCrashAndSyncRegressionTest {
                 PersonalLicenseDialog(
                     profile = sampleProfile.copy(email = ""),
                     licenseStatus = demoLicense,
-                    yooKassaConfig = YooKassaConfig(priceRubles = 490),
+                    yooKassaConfig = YooKassaConfig(priceRubles = 290),
                     onPayYooKassaWithEmailClick = { days, email ->
                         capturedDays = days
                         capturedEmail = email
@@ -430,5 +430,86 @@ class UiCrashAndSyncRegressionTest {
 
         assertEquals(WorkspaceProfileMode.EMPTY, confirmedMode)
         assertTrue(confirmedReset)
+    }
+
+    @Test
+    fun authScreenQuickStartCreatesHighEntropyCloudUnitKeyWithoutEmail() {
+        var result: UserProfile? = null
+        composeRule.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                com.example.ui.screens.AuthScreen(
+                    currentProfile = null,
+                    onCompleteAuth = { result = it }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Ознакомлен и принимаю:").performScrollTo()
+        composeRule.onNodeWithText("Политику").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Принимаю условия").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("submit_auth_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertTrue("Expected quick-start auth to complete", result != null)
+        assertEquals("Пользователь", result!!.callsign)
+        assertEquals("Основной склад", result!!.unitName)
+        assertTrue(
+            "Expected auto-generated 80-bit cloud unitKey, got '${result!!.unitKey}'",
+            result!!.unitKey.matches(Regex("^kapt_[a-f0-9]{20}$"))
+        )
+        assertEquals("", result!!.email)
+    }
+
+    @Test
+    fun authScreenOfflineButtonEntersWithoutUnitKey() {
+        var result: UserProfile? = null
+        composeRule.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                com.example.ui.screens.AuthScreen(
+                    currentProfile = null,
+                    onCompleteAuth = { result = it }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Политику").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Принимаю условия").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("offline_auth_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertTrue("Expected offline auth to complete", result != null)
+        assertEquals("", result!!.unitKey)
+    }
+
+    @Test
+    fun demoBannerDistinguishesExpiredPaidProFromExpiredDemo() {
+        composeRule.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                com.example.ui.components.DemoBanner(
+                    profile = sampleProfile.copy(isProActive = false, demoDaysLeft = 0),
+                    licenseStatus = FighterLicenseStatus(
+                        fighterId = "FGT-EXP",
+                        isProActive = false,
+                        isDemoActive = false,
+                        demoDaysLeft = 0,
+                        hasExpiredProLicense = true,
+                        lastExpiredAtMillis = 1_796_000_000_000L
+                    ),
+                    onBannerClick = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("pro_expired_banner").assertIsDisplayed()
+        composeRule.onNodeWithText("Срок лицензии PRO истёк").assertIsDisplayed()
     }
 }

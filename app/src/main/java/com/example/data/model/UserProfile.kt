@@ -12,7 +12,7 @@ data class UserProfile(
     val email: String = "",
     val isLoggedIn: Boolean = false,
     val isProActive: Boolean = false,
-    val demoDaysLeft: Int = 3,
+    val demoDaysLeft: Int = 14,
     val proDaysLeft: Int = 30,
     val isOnline: Boolean = true,
     val onlineCount: Int = 1

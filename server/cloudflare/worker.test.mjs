@@ -46,7 +46,7 @@ const SECRETS = {
 const env = {
   YOOKASSA_SHOP_ID: 'test-shop',
   YOOKASSA_SECRET_KEY: SECRETS.yookassa,
-  PAYMENT_AMOUNT_RUB: '490',
+  PAYMENT_AMOUNT_RUB: '290',
   FIREBASE_PROJECT_ID: 'kapterka-pro',
   FIREBASE_SERVICE_ACCOUNT_B64: Buffer.from(JSON.stringify({
     client_email: 'svc@example.invalid',
@@ -309,7 +309,7 @@ test('create: price is server-side, return URL is allow-listed', async () => {
   const r = await call('create', { email: 'Boec@Mail.ru', callsign: 'Кедр', fighter_id: 'БОЕЦ-AAA', return_url: 'https://evil.example/', amount: 1 });
   assert.equal(r.status, 200);
   const p = state.payments.get(r.body.payment_id);
-  assert.equal(p.amount.value, '490.00');
+  assert.equal(p.amount.value, '290.00');
   assert.equal(p.metadata.email, 'boec@mail.ru');
   assert.equal(p.metadata.fighter_id, 'БОЕЦ-AAA');
   assert.ok(r.body.confirmation_url.startsWith('https://yoomoney.ru/'));
@@ -684,7 +684,7 @@ test('e-mail via the owner Gmail relay (Apps Script)', async () => {
 
 test('webhook: verifies the real payment, issues without a client and never exposes the key', async () => {
   const c = await call('create', { email: 'hook@x.ru', fighter_id: 'HOOK-FIGHTER' });
-  const notification = { type: 'notification', event: 'payment.succeeded', object: { id: c.body.payment_id, paid: true, status: 'succeeded', amount: { value: '490.00' }, metadata: { fighter_id: 'ATTACKER', email: 'attacker@x.ru' } } };
+  const notification = { type: 'notification', event: 'payment.succeeded', object: { id: c.body.payment_id, paid: true, status: 'succeeded', amount: { value: '290.00' }, metadata: { fighter_id: 'ATTACKER', email: 'attacker@x.ru' } } };
   const pending = await call('', notification, { path: '/yookassa/webhook' });
   assert.equal(pending.body.fulfilled, false, 'forged succeeded body cannot make a pending payment paid');
   assert.equal(state.docs.has('srv_licenses/' + await keyForPayment(c.body.payment_id)), false);
@@ -1011,8 +1011,8 @@ test('multi-day plans: 90 and 365 days create exact YooKassa amounts and grant e
   const c90 = await call('create', { email: 'plan90@x.ru', fighter_id: 'PLAN-90', plan_days: 90 });
   assert.equal(c90.status, 200);
   assert.equal(c90.body.plan_days, 90);
-  assert.equal(c90.body.amount_rub, 1190);
-  assert.equal(state.payments.get(c90.body.payment_id).amount.value, '1190.00');
+  assert.equal(c90.body.amount_rub, 750);
+  assert.equal(state.payments.get(c90.body.payment_id).amount.value, '750.00');
   assert.equal(state.payments.get(c90.body.payment_id).metadata.product, 'kapterka_pro_90d');
   pay(c90.body.payment_id);
   const res90 = await call('check', { payment_id: c90.body.payment_id, fighter_id: 'PLAN-90' });
@@ -1020,19 +1020,19 @@ test('multi-day plans: 90 and 365 days create exact YooKassa amounts and grant e
   const days90 = (res90.body.expires_at - Date.now()) / 86400000;
   assert.ok(days90 > 89 && days90 < 91, 'expected ~90 days, got ' + days90);
   assert.equal(state.docs.get('srv_licenses/' + res90.body.license_key).durationDays, 90);
-  assert.equal(state.docs.get('srv_licenses/' + res90.body.license_key).amount, 1190);
+  assert.equal(state.docs.get('srv_licenses/' + res90.body.license_key).amount, 750);
 
   const c365 = await call('create', { email: 'plan365@x.ru', fighter_id: 'PLAN-365', plan_days: 365 });
   assert.equal(c365.status, 200);
   assert.equal(c365.body.plan_days, 365);
-  assert.equal(c365.body.amount_rub, 3490);
-  assert.equal(state.payments.get(c365.body.payment_id).amount.value, '3490.00');
-  pay(c365.body.payment_id, { amount: { value: '490.00', currency: 'RUB' } });
+  assert.equal(c365.body.amount_rub, 1990);
+  assert.equal(state.payments.get(c365.body.payment_id).amount.value, '1990.00');
+  pay(c365.body.payment_id, { amount: { value: '290.00', currency: 'RUB' } });
   const mismatch = await call('check', { payment_id: c365.body.payment_id, fighter_id: 'PLAN-365' });
   assert.equal(mismatch.status, 409);
   assert.equal(mismatch.body.error, 'PAYMENT_AMOUNT_MISMATCH');
 
-  pay(c365.body.payment_id, { amount: { value: '3490.00', currency: 'RUB' } });
+  pay(c365.body.payment_id, { amount: { value: '1990.00', currency: 'RUB' } });
   const res365 = await call('check', { payment_id: c365.body.payment_id, fighter_id: 'PLAN-365' });
   assert.equal(res365.status, 200);
   const days365 = (res365.body.expires_at - Date.now()) / 86400000;
@@ -1194,7 +1194,7 @@ test('create: self-employed (NPD) checkout omits 54-FZ online-KKT receipt block'
   const payment = state.payments.get(c.body.payment_id);
   assert.ok(payment.rawRequest && typeof payment.rawRequest === 'object', 'mock must capture raw YooKassa payload');
   assert.equal('receipt' in payment.rawRequest, false, 'NPD self-employed checkout must not send 54-FZ KKT receipt');
-  assert.equal(payment.rawRequest.amount.value, '490.00');
+  assert.equal(payment.rawRequest.amount.value, '290.00');
   assert.equal((await call('health', {}, { method: 'GET' })).body.webAuthConfigured, true);
 });
 
@@ -1330,6 +1330,85 @@ test('admin_grant_license preserves existing remaining time on key replacement a
   const joined = await call('unit_join', { unit_key: 'kapt_req_only', id_token: tok });
   assert.equal(joined.status, 200);
   assert.equal(joined.body.member, true);
+});
+
+test('pricing: public GET returns 14-day demo and lowered 290/750/1990 tariffs', async () => {
+  const res = await call('pricing', {}, { method: 'GET' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.ok, true);
+  assert.equal(res.body.demo_days, 14);
+  assert.equal(res.body.currency, 'RUB');
+  assert.deepEqual(res.body.plans, [
+    { days: 30, amount_rub: 290, product: 'kapterka_pro_30d' },
+    { days: 90, amount_rub: 750, product: 'kapterka_pro_90d' },
+    { days: 365, amount_rub: 1990, product: 'kapterka_pro_365d' }
+  ]);
+});
+
+test('scheduled reminders: expiring_3d sends once and notifies Telegram', async () => {
+  // Isolate from licenses seeded by previous tests
+  for (const key of [...state.docs.keys()]) {
+    if (key.startsWith('srv_licenses/') || key.startsWith('srv_license_reminders/')) state.docs.delete(key);
+  }
+  const now = Date.now();
+  const key = 'KAPT-REM1-2222-3333';
+  state.docs.set('srv_licenses/' + key, {
+    licenseKey: key, fighterId: 'F-REM1', callsign: 'Иван', email: 'rem1@example.ru',
+    expiresAt: now + 2 * 86400000, status: 'ACTIVE', durationDays: 30
+  });
+  const emailsBefore = state.emails.length;
+  const tgBefore = state.telegram.length;
+
+  await worker.scheduled({}, env);
+  assert.equal(state.emails.length, emailsBefore + 1);
+  assert.equal(state.emails.at(-1).to[0].email, 'rem1@example.ru');
+  assert.match(state.emails.at(-1).subject, /заканчивается через 2 дн\./);
+  assert.match(state.emails.at(-1).subject, /290 ₽/);
+  assert.equal(state.telegram.length, tgBefore + 1);
+  assert.match(state.telegram.at(-1), /заканчивается PRO/);
+
+  // Second cron run must not duplicate reminder
+  await worker.scheduled({}, env);
+  assert.equal(state.emails.length, emailsBefore + 1);
+  assert.equal(state.telegram.length, tgBefore + 1);
+});
+
+test('scheduled reminders: expired_1d skips old (>7d) and renewed owners', async () => {
+  for (const key of [...state.docs.keys()]) {
+    if (key.startsWith('srv_licenses/') || key.startsWith('srv_license_reminders/')) state.docs.delete(key);
+  }
+  const now = Date.now();
+  // Recently expired (2 days ago) -> should send
+  state.docs.set('srv_licenses/KAPT-EXP1-0001-AAAA', {
+    licenseKey: 'KAPT-EXP1-0001-AAAA', fighterId: 'F-EXP1', callsign: 'Ольга', email: 'recent@example.ru',
+    expiresAt: now - 2 * 86400000, status: 'ACTIVE', durationDays: 30
+  });
+  // Old expired (20 days ago) -> must NOT send
+  state.docs.set('srv_licenses/KAPT-OLD1-0001-BBBB', {
+    licenseKey: 'KAPT-OLD1-0001-BBBB', fighterId: 'F-OLD1', callsign: 'Старый', email: 'old@example.ru',
+    expiresAt: now - 20 * 86400000, status: 'ACTIVE', durationDays: 30
+  });
+  // Owner with recently expired key AND active renewed key (>3d left) -> must NOT send
+  state.docs.set('srv_licenses/KAPT-REN1-0001-CCCC', {
+    licenseKey: 'KAPT-REN1-0001-CCCC', fighterId: 'F-REN1', callsign: 'Продлён', email: 'renewed@example.ru',
+    expiresAt: now - 1 * 86400000, status: 'ACTIVE', durationDays: 30
+  });
+  state.docs.set('srv_licenses/KAPT-REN2-0001-DDDD', {
+    licenseKey: 'KAPT-REN2-0001-DDDD', fighterId: 'F-REN1', callsign: 'Продлён', email: 'renewed@example.ru',
+    expiresAt: now + 25 * 86400000, status: 'ACTIVE', durationDays: 30
+  });
+  const emailsBefore = state.emails.length;
+  const tgBefore = state.telegram.length;
+
+  await worker.scheduled({}, env);
+  assert.equal(state.emails.length, emailsBefore + 1);
+  assert.equal(state.emails.at(-1).to[0].email, 'recent@example.ru');
+  assert.match(state.emails.at(-1).subject, /истёк/i);
+  assert.equal(state.telegram.length, tgBefore + 1);
+  assert.match(state.telegram.at(-1), /Истёк срок PRO/);
+
+  await worker.scheduled({}, env);
+  assert.equal(state.emails.length, emailsBefore + 1);
 });
 
 // ------------------------------------------------------------------ run

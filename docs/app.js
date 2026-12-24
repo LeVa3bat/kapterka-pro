@@ -1005,9 +1005,9 @@ function forgetPendingPayment() {
 }
 
 const PRO_PLANS = {
-  30: { days: 30, price: 490, priceText: '490', label: '30 дней', ym: 'PRO_30' },
-  90: { days: 90, price: 1190, priceText: '1 190', label: '90 дней', ym: 'PRO_90' },
-  365: { days: 365, price: 3490, priceText: '3 490', label: '365 дней', ym: 'PRO_365' }
+  30: { days: 30, price: 290, priceText: '290', label: '30 дней', ym: 'PRO_30' },
+  90: { days: 90, price: 750, priceText: '750', label: '90 дней', ym: 'PRO_90' },
+  365: { days: 365, price: 1990, priceText: '1 990', label: '365 дней', ym: 'PRO_365' }
 };
 let selectedProPlanDays = 30;
 

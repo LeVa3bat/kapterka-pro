@@ -147,7 +147,8 @@ fun MoreSettingsScreen(
     @Suppress("UNUSED_PARAMETER") onSwitchProfileMode: (WorkspaceProfileMode) -> Unit = {},
     onImportTemplateCatalog: (WorkspaceProfileMode) -> Unit = {},
     onOpenProfileSelection: () -> Unit = {},
-    onExportWriteOffActClick: () -> Unit = {}
+    onExportWriteOffActClick: () -> Unit = {},
+    licenseStatus: com.example.data.license.FighterLicenseStatus? = null
 ) {
     val context = LocalContext.current
     val isMil = workspaceProfileMode.isMilitary
@@ -692,16 +693,20 @@ fun MoreSettingsScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isPro) "Склад PRO активна" else "Лицензия PRO",
+                                text = when {
+                                    isPro -> "Склад PRO активна"
+                                    licenseStatus?.hasExpiredProLicense == true -> "Срок лицензии PRO истёк"
+                                    else -> "Лицензия PRO"
+                                },
                                 color = TacticalTextPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
-                                text = if (isPro) {
-                                    "Осталось ${profile?.proDaysLeft ?: 0} дн. • все функции открыты"
-                                } else {
-                                    "Базовый режим (1 склад, до 15 поз.) • PRO от 490 ₽"
+                                text = when {
+                                    isPro -> "Осталось ${profile?.proDaysLeft ?: 0} дн. • все функции открыты"
+                                    licenseStatus?.hasExpiredProLicense == true -> "Данные на месте • продлите PRO от 290 ₽"
+                                    else -> "Базовый режим (1 склад, до 15 поз.) • PRO от 290 ₽"
                                 },
                                 color = if (isPro) SageGreenBright else TacticalGoldText,
                                 fontSize = 11.5.sp,

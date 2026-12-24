@@ -353,7 +353,7 @@ if (!securityPage.includes(releaseExpected.signerSha256)) fail('security page si
 else ok('professional trust/security/update surfaces are present');
 
 if (!index.includes('id="plans"') || !index.includes('lp-plan-demo') || !index.includes('lp-plan-pro')) fail('professional Demo/PRO comparison section is missing');
-if (!index.includes('3 дня') || !index.includes('490 ₽') || !index.includes('30 дней')) fail('Demo/PRO terms are missing from homepage');
+if (!index.includes('14 дней') || !index.includes('290 ₽') || !index.includes('30 дней')) fail('Demo/PRO terms are missing from homepage');
 else ok('professional demo/PRO section is present');
 
 const helpPage = read('docs/help.html');

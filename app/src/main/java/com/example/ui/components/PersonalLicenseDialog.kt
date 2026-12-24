@@ -142,6 +142,9 @@ fun PersonalLicenseDialog(
     val activeKey = justPaidKey ?: licenseStatus.licenseKey.takeIf { it.isNotBlank() }
     val profileEmail = profile?.email?.trim().orEmpty()
     var checkoutEmail by remember(profileEmail) { mutableStateOf(profileEmail) }
+    var editingEmail by remember(profileEmail) {
+        mutableStateOf(profileEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(profileEmail).matches())
+    }
     val email = checkoutEmail.trim().ifBlank { profileEmail }
     val isEmailValid = email.isNotBlank() && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
     val callsign = profile?.callsign?.trim().orEmpty()
@@ -204,14 +207,23 @@ fun PersonalLicenseDialog(
                         else -> {
                             PulsingBadge()
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("Склад PRO", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                             Text(
-                                if (licenseStatus.isDemoActive) {
-                                    "Демо: осталось ${licenseStatus.demoDaysLeft} дн. • далее 1 склад и 15 позиций"
-                                } else {
-                                    "Базовый режим: 1 склад, до 15 позиций"
+                                if (licenseStatus.hasExpiredProLicense) "Продлить Склад PRO" else "Склад PRO",
+                                color = Color.White,
+                                fontSize = 25.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                when {
+                                    licenseStatus.hasExpiredProLicense -> "Ваши данные сохранены • при продлении доступ вернётся сразу"
+                                    licenseStatus.isDemoActive -> "Демо: осталось ${licenseStatus.demoDaysLeft} дн. • далее 1 склад и 15 позиций"
+                                    else -> "Базовый режим: 1 склад, до 15 позиций"
                                 },
-                                color = if (licenseStatus.isDemoActive) Color.White.copy(alpha = 0.88f) else Color(0xFFFFC2B3),
+                                color = when {
+                                    licenseStatus.hasExpiredProLicense -> Color(0xFFFFE0A3)
+                                    licenseStatus.isDemoActive -> Color.White.copy(alpha = 0.88f)
+                                    else -> Color(0xFFFFC2B3)
+                                },
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center
                             )
@@ -326,9 +338,9 @@ fun PersonalLicenseDialog(
                             }
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        if (profileEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(profileEmail).matches()) {
+                        if (editingEmail) {
                             Text(
-                                "Укажите Email для получения и восстановления ключа PRO:",
+                                "Куда прислать ключ PRO и чек НПД:",
                                 color = TacticalTextSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -348,6 +360,31 @@ fun PersonalLicenseDialog(
                                     unfocusedTextColor = TacticalTextPrimary
                                 )
                             )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(TacticalSurfaceLight)
+                                    .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Ключ придёт на: $email",
+                                    color = TacticalTextSecondary,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "Изменить",
+                                    color = SageGreenBright,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clickable { editingEmail = true }
+                                )
+                            }
                         }
                         Volumetric3DButton(
                             text = if (paymentCreatingInProgress) "Создаём счёт ЮKassa…" else "Оплатить $price ₽",
@@ -361,6 +398,23 @@ fun PersonalLicenseDialog(
                             extrusionColor = Color(0xFF92400E),
                             contentColor = Color(0xFF1C1405)
                         )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                        ) {
+                            listOf("СБП", "МИР", "SberPay", "Без автосписаний").forEach { label ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(TacticalSurfaceLight)
+                                        .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 7.dp, vertical = 4.dp)
+                                ) {
+                                    Text(label, color = TacticalTextSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                }
+                            }
+                        }
                     } else {
                         Column(
                             modifier = Modifier
@@ -373,7 +427,7 @@ fun PersonalLicenseDialog(
                         ) {
                             Text("Ждём оплату", color = TacticalGoldText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Text(
-                                "Завершите оплату в банке, вернитесь в приложение и нажмите кнопку ниже.",
+                                "Завершите оплату в банке, вернитесь в приложение — проверка идёт автоматически или по кнопке ниже.",
                                 color = TacticalTextSecondary,
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center
@@ -410,6 +464,13 @@ fun PersonalLicenseDialog(
                                 }) {
                                     Text("Выбрать другой срок", color = TacticalTextMuted, fontSize = 12.5.sp)
                                 }
+                            }
+                            TextButton(onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppLinks.SUPPORT_BOT)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                }
+                            }) {
+                                Text("Помощь с оплатой в Telegram @kapterka_help_bot", color = SageGreenBright, fontSize = 12.sp)
                             }
                         }
                     }

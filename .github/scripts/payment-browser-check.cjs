@@ -119,7 +119,7 @@ function savedOrder(account = '') {
     await check('selecting 90-day PRO plan sends plan_days=90 and updates checkout UI', async () => {
       const f = await fixture(() => created);
       await f.page.evaluate(() => window.selectProPlan(90));
-      assert.match(await f.page.locator('#btnPayYooKassaMain').innerText(), /1\s*190/);
+      assert.match(await f.page.locator('#btnPayYooKassaMain').innerText(), /750/);
       await fillAndCreate(f.page);
       assert.equal(f.calls.length, 1);
       assert.equal(f.calls[0].action, 'create');
