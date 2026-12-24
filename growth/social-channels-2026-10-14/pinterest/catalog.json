@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "site": "https://kapterka-pro.ru",
+  "site": "https://skladpro-app.ru",
   "createdOn": "2026-10-14",
   "purpose": "Curated useful public materials only; six covers ready, RSS pilot only.",
   "publicationDateMeaning": "feedPublishedAt is the editorial RSS inclusion date, not a claim about the original article publication date.",
@@ -22,16 +22,16 @@
         "benefit": "Приход • выдача • возврат • остаток",
         "cta": "Скачать шаблоны и открыть инструкцию",
         "source": "docs/images/discover/tool-accounting-1200.webp",
-        "sourcePublicUrl": "https://kapterka-pro.ru/images/discover/tool-accounting-1200.webp",
+        "sourcePublicUrl": "https://skladpro-app.ru/images/discover/tool-accounting-1200.webp",
         "sourceType": "public_original_illustration",
         "caption": "Иллюстрация, не экран приложения",
         "layout": "illustration",
         "theme": "mint",
         "sourceSha256": "ccab5f00b8c4bff0f3c372384b7d95c2be4ab9dbdb4e9e6346348e11c95cd61f"
       },
-      "guid": "https://kapterka-pro.ru/uchet-instrumenta-android.html",
-      "link": "https://kapterka-pro.ru/uchet-instrumenta-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=tool-accounting-templates",
-      "image": "https://kapterka-pro.ru/images/pinterest/tool-accounting-templates.jpg"
+      "guid": "https://skladpro-app.ru/uchet-instrumenta-android.html",
+      "link": "https://skladpro-app.ru/uchet-instrumenta-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=tool-accounting-templates",
+      "image": "https://skladpro-app.ru/images/pinterest/tool-accounting-templates.jpg"
     },
     {
       "slug": "inventory-reconcile",
@@ -51,16 +51,16 @@
         "benefit": "Остаток 9 · факт 8 · разница −1",
         "cta": "Инструкция и калькулятор на сайте",
         "source": "docs/images/discover/inventory-reconcile-1200.webp",
-        "sourcePublicUrl": "https://kapterka-pro.ru/images/discover/inventory-reconcile-1200.webp",
+        "sourcePublicUrl": "https://skladpro-app.ru/images/discover/inventory-reconcile-1200.webp",
         "sourceType": "public_original_illustration",
         "caption": "Учебный пример · иллюстрация, не интерфейс",
         "layout": "illustration",
         "theme": "gold",
         "sourceSha256": "3a193f6e6098d682e103bd36561a492e605f577fb1d0d0b70bdbe2f578f6fc36"
       },
-      "guid": "https://kapterka-pro.ru/inventarizaciya-na-android.html",
-      "link": "https://kapterka-pro.ru/inventarizaciya-na-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=inventory-reconcile",
-      "image": "https://kapterka-pro.ru/images/pinterest/inventory-reconcile.jpg"
+      "guid": "https://skladpro-app.ru/inventarizaciya-na-android.html",
+      "link": "https://skladpro-app.ru/inventarizaciya-na-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=inventory-reconcile",
+      "image": "https://skladpro-app.ru/images/pinterest/inventory-reconcile.jpg"
     },
     {
       "slug": "stock-transfer",
@@ -80,16 +80,16 @@
         "benefit": "Кладовая 14 + участок 10 = 24 пары",
         "cta": "Учебный пример и порядок действий",
         "source": "docs/images/discover/stock-transfer-1200.webp",
-        "sourcePublicUrl": "https://kapterka-pro.ru/images/discover/stock-transfer-1200.webp",
+        "sourcePublicUrl": "https://skladpro-app.ru/images/discover/stock-transfer-1200.webp",
         "sourceType": "public_original_illustration",
         "caption": "Учебный пример · иллюстрация, не интерфейс",
         "layout": "illustration",
         "theme": "blue",
         "sourceSha256": "c7c6510fc39afde7a3a06e2f89acde5ba5da72c21674a9abc3e51dfbc8617cd9"
       },
-      "guid": "https://kapterka-pro.ru/peremeshchenie-mezhdu-skladami-android.html",
-      "link": "https://kapterka-pro.ru/peremeshchenie-mezhdu-skladami-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=stock-transfer",
-      "image": "https://kapterka-pro.ru/images/pinterest/stock-transfer.jpg"
+      "guid": "https://skladpro-app.ru/peremeshchenie-mezhdu-skladami-android.html",
+      "link": "https://skladpro-app.ru/peremeshchenie-mezhdu-skladami-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=stock-transfer",
+      "image": "https://skladpro-app.ru/images/pinterest/stock-transfer.jpg"
     },
     {
       "slug": "issue-check",
@@ -108,7 +108,7 @@
         "benefit": "Количество · получатель · история операции",
         "cta": "Порядок учёта и короткая демонстрация",
         "source": "growth/rustore/screenshots/02-05-stock-after.png",
-        "sourcePublicUrl": "https://kapterka-pro.ru/videos/issue-check.mp4",
+        "sourcePublicUrl": "https://skladpro-app.ru/videos/issue-check.mp4",
         "sourceType": "real_interface_frame_in_public_video",
         "sourceManifest": "growth/videos/capture-manifest.json",
         "sourceFrame": "05-stock-after",
@@ -123,9 +123,9 @@
         },
         "sourceSha256": "6e3089eb2172ae5a8b2897a666c64f92207f2f6dae3434bf60d5161e1c56e210"
       },
-      "guid": "https://kapterka-pro.ru/uchet-vydachi-imushchestva-android.html",
-      "link": "https://kapterka-pro.ru/uchet-vydachi-imushchestva-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=issue-check",
-      "image": "https://kapterka-pro.ru/images/pinterest/issue-check.jpg"
+      "guid": "https://skladpro-app.ru/uchet-vydachi-imushchestva-android.html",
+      "link": "https://skladpro-app.ru/uchet-vydachi-imushchestva-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=issue-check",
+      "image": "https://skladpro-app.ru/images/pinterest/issue-check.jpg"
     },
     {
       "slug": "operation-journal",
@@ -145,7 +145,7 @@
         "benefit": "Проверьте историю до исправления числа",
         "cta": "Инструкция по разбору расхождений",
         "source": "growth/rustore/screenshots/03-08-journal-expanded.png",
-        "sourcePublicUrl": "https://kapterka-pro.ru/videos/issue-check.mp4",
+        "sourcePublicUrl": "https://skladpro-app.ru/videos/issue-check.mp4",
         "sourceType": "real_interface_frame_in_public_video",
         "sourceManifest": "growth/videos/capture-manifest.json",
         "sourceFrame": "08-journal-expanded",
@@ -160,9 +160,9 @@
         },
         "sourceSha256": "7f59fdec73dd6813a7faab737aa75d33b45c258bedf9e261f9587a44e6990526"
       },
-      "guid": "https://kapterka-pro.ru/zhurnal-dvizheniya-imushchestva-android.html",
-      "link": "https://kapterka-pro.ru/zhurnal-dvizheniya-imushchestva-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=operation-journal",
-      "image": "https://kapterka-pro.ru/images/pinterest/operation-journal.jpg"
+      "guid": "https://skladpro-app.ru/zhurnal-dvizheniya-imushchestva-android.html",
+      "link": "https://skladpro-app.ru/zhurnal-dvizheniya-imushchestva-android.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=operation-journal",
+      "image": "https://skladpro-app.ru/images/pinterest/operation-journal.jpg"
     },
     {
       "slug": "phone-stock",
@@ -182,7 +182,7 @@
         "benefit": "Сначала операция — затем актуальный остаток",
         "cta": "Порядок проверки наличия на Android",
         "source": "docs/videos/offline-stock-poster.webp",
-        "sourcePublicUrl": "https://kapterka-pro.ru/videos/offline-stock-poster.webp",
+        "sourcePublicUrl": "https://skladpro-app.ru/videos/offline-stock-poster.webp",
         "sourceType": "public_real_interface_poster",
         "sourceManifest": "growth/videos/capture-manifest.json",
         "caption": "Настоящий интерфейс 3.8 · учебные данные",
@@ -196,9 +196,9 @@
         },
         "sourceSha256": "7d4fbcde83749319e4c765db8b0a0fd2da035c151406df0fac58fec75000a45e"
       },
-      "guid": "https://kapterka-pro.ru/uchet-ostatkov-na-telefone.html",
-      "link": "https://kapterka-pro.ru/uchet-ostatkov-na-telefone.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=phone-stock",
-      "image": "https://kapterka-pro.ru/images/pinterest/phone-stock.jpg"
+      "guid": "https://skladpro-app.ru/uchet-ostatkov-na-telefone.html",
+      "link": "https://skladpro-app.ru/uchet-ostatkov-na-telefone.html?utm_source=pinterest&utm_medium=organic_social&utm_campaign=evergreen&utm_content=phone-stock",
+      "image": "https://skladpro-app.ru/images/pinterest/phone-stock.jpg"
     }
   ]
 }
