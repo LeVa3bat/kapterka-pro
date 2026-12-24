@@ -512,4 +512,29 @@ class UiCrashAndSyncRegressionTest {
         composeRule.onNodeWithTag("pro_expired_banner").assertIsDisplayed()
         composeRule.onNodeWithText("Срок лицензии PRO истёк").assertIsDisplayed()
     }
+
+    @Test
+    fun profilePickerFirstLaunchShowsAllThreeProfilesIncludingSpecialForms() {
+        var chosen: WorkspaceProfileMode? = null
+        composeRule.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                com.example.ui.screens.ProfileSelectionScreen(
+                    initialSelection = WorkspaceProfileMode.CIVILIAN,
+                    onConfirmProfile = { chosen = it },
+                    isReconfigureMode = false
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("profile_option_civilian").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_option_military").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("profile_option_empty").performScrollTo().assertIsDisplayed()
+
+        composeRule.onNodeWithTag("profile_option_military").performScrollTo().performClick()
+        composeRule.onNodeWithTag("confirm_profile_button").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(WorkspaceProfileMode.MILITARY, chosen)
+    }
 }

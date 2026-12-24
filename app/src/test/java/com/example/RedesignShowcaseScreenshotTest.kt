@@ -259,6 +259,20 @@ class RedesignShowcaseScreenshotTest {
     }
 
     @Test
+    fun v4_01b_auth_qr_dark() {
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                AuthScreen(
+                    currentProfile = null,
+                    onCompleteAuth = {}
+                )
+            }
+        }
+        compose.onAllNodesWithText("По QR / коду").onFirst().performClick()
+        capture("01b_auth_qr_dark")
+    }
+
+    @Test
     fun v4_02_profile_picker() {
         compose.setContent {
             MyApplicationTheme(darkTheme = true) {
@@ -472,13 +486,13 @@ class RedesignShowcaseScreenshotTest {
             MyApplicationTheme(darkTheme = true) {
                 Box(modifier = Modifier.fillMaxSize().background(TacticalBg)) {
                     PersonalLicenseDialog(
-                        profile = civProfile.copy(isProActive = false, demoDaysLeft = 3),
+                        profile = civProfile.copy(isProActive = false, demoDaysLeft = 14),
                         licenseStatus = FighterLicenseStatus(
                             isProActive = false,
                             isDemoActive = true,
-                            demoDaysLeft = 3
+                            demoDaysLeft = 14
                         ),
-                        yooKassaConfig = YooKassaConfig(),
+                        yooKassaConfig = YooKassaConfig(priceRubles = 290),
                         onActivateLicenseKey = {},
                         onTestPaymentConfirm = {},
                         onDismiss = {},
@@ -488,6 +502,51 @@ class RedesignShowcaseScreenshotTest {
             }
         }
         capture("10_pro_payment_dark")
+    }
+
+    @Test
+    fun v4_10b_pro_payment_military_dark() {
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                Box(modifier = Modifier.fillMaxSize().background(TacticalBg)) {
+                    PersonalLicenseDialog(
+                        profile = milProfile.copy(isProActive = false, demoDaysLeft = 0),
+                        licenseStatus = FighterLicenseStatus(
+                            isProActive = false,
+                            isDemoActive = false,
+                            demoDaysLeft = 0,
+                            hasExpiredProLicense = true,
+                            lastExpiredAtMillis = 1_796_118_271_004L
+                        ),
+                        yooKassaConfig = YooKassaConfig(priceRubles = 290),
+                        onActivateLicenseKey = {},
+                        onTestPaymentConfirm = {},
+                        onDismiss = {},
+                        profileMode = WorkspaceProfileMode.MILITARY
+                    )
+                }
+            }
+        }
+        capture("10b_pro_payment_military_dark")
+    }
+
+    @Test
+    fun v4_10c_unit_sync_offline_dark() {
+        compose.setContent {
+            MyApplicationTheme(darkTheme = true) {
+                Box(modifier = Modifier.fillMaxSize().background(TacticalBg)) {
+                    UnitKeySyncDialog(
+                        profile = civProfile.copy(unitKey = ""),
+                        onRegenerateKey = {},
+                        onForceSync = {},
+                        onDismiss = {},
+                        profileMode = WorkspaceProfileMode.CIVILIAN,
+                        onEnableCloudSync = {}
+                    )
+                }
+            }
+        }
+        capture("10c_unit_sync_offline_dark")
     }
 
     @Test

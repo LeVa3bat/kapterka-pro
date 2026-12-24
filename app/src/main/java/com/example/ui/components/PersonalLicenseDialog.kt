@@ -227,12 +227,24 @@ fun PersonalLicenseDialog(
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.Bottom) {
                                 Text("$price ₽", color = Color.White, fontSize = 40.sp, fontWeight = FontWeight.Black)
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("за ${selectedPlan.title}", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
                             }
+                            val savingsCaption = when (selectedPlan) {
+                                ProPlanOption.DAYS_30 -> "9,7 ₽ / день · без автосписаний"
+                                ProPlanOption.DAYS_90 -> "8,3 ₽ / день · экономия 14%"
+                                ProPlanOption.DAYS_365 -> "5,5 ₽ / день · максимальная выгода −43%"
+                            }
+                            Text(
+                                text = savingsCaption,
+                                color = Color(0xFFA7F3D0),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
                         }
                     }
                 }
@@ -285,7 +297,11 @@ fun PersonalLicenseDialog(
                                 val isSelected = plan == selectedPlan
                                 val optPrice = planPrice(plan)
                                 val formattedPrice = "%,d ₽".format(java.util.Locale("ru"), optPrice).replace(',', ' ')
-                                val subBadge = plan.badge.ifEmpty { "${(optPrice / plan.days).coerceAtLeast(1)} ₽/день" }
+                                val subBadge = when (plan) {
+                                    ProPlanOption.DAYS_30 -> "9,7 ₽/день"
+                                    ProPlanOption.DAYS_90 -> "ХИТ −14%"
+                                    ProPlanOption.DAYS_365 -> "−43%"
+                                }
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -475,9 +491,9 @@ fun PersonalLicenseDialog(
                         }
                     }
                     Text(
-                        "Платёж обрабатывает ЮKassa (СБП / МИР / SberPay). Данные карты приложение не видит.",
+                        "При продлении дни суммируются · Без автосписаний · Чек НПД «Мой налог»",
                         color = TacticalTextMuted,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
@@ -489,14 +505,14 @@ fun PersonalLicenseDialog(
                     Benefit(
                         Icons.Rounded.Description,
                         "Отчёты Excel (.xlsx)",
-                        if (profileMode.isMilitary) "Формы № 8 и № 18, акт списания и сводные"
-                        else "Оборотная ТМЦ, М-11 / ТОРГ-13, МБ-7 и акт МБ-8"
+                        if (profileMode.isMilitary) "Форма № 8 (ОКУД 6002203), Форма № 18 (ОКУД 0504042), акт списания"
+                        else "М-11 / ТОРГ-13, МБ-7, акт МБ-8 и оборотная ведомость ТМЦ"
                     )
                     Benefit(
                         Icons.Rounded.Sync,
                         "Безлимит складов и синхронизация",
-                        if (profileMode.isMilitary) "неограниченно точек, позиций, заявок и QR-подключение"
-                        else "неограниченно складов, позиций, заявок и QR-подключение"
+                        if (profileMode.isMilitary) "Все службы МТО, КЗ и точки без лимитов, заявки и QR-связь подразделения"
+                        else "Безлимит складов, позиций, перемещений, возвратов и QR-связь команды"
                     )
                     Benefit(Icons.Rounded.Shield, "Лицензия хранится на сервере", "не пропадёт при переустановке и смене телефона")
                     Benefit(Icons.Rounded.MarkEmailRead, "Ключ на Email • самозанятый (НПД)", "оплата через ЮKassa (СБП / МИР), чек «Мой налог»")

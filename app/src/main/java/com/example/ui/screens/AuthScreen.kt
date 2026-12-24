@@ -2,11 +2,7 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,9 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SupportAgent
@@ -61,7 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -119,7 +112,7 @@ fun AuthScreen(
 
     val context = LocalContext.current
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Новый склад, 1: Подключиться по QR/коду
+    var selectedTab by remember { mutableIntStateOf(0) } // 0: Регистрация, 1: По QR / коду
     var callsign by remember { mutableStateOf(currentProfile?.callsign?.ifBlank { "" } ?: "") }
     var unitName by remember { mutableStateOf(currentProfile?.unitName?.ifBlank { "" } ?: "") }
     var unitKey by remember {
@@ -130,7 +123,6 @@ fun AuthScreen(
     }
     var email by remember { mutableStateOf(currentProfile?.email?.ifBlank { "" } ?: "") }
     var enableCloudSync by remember { mutableStateOf(true) }
-    var showEmailSection by remember { mutableStateOf(!currentProfile?.email.isNullOrBlank()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var consentAgreed by remember { mutableStateOf(false) }
     var showLegalDialog by remember { mutableStateOf(false) }
@@ -148,7 +140,7 @@ fun AuthScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(TacticalBg)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -164,21 +156,21 @@ fun AuthScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(50.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(15.dp))
                         .background(
                             Brush.linearGradient(
                                 listOf(Color(0xFF10B981), Color(0xFF0891B2))
                             )
                         )
-                        .border(1.dp, Color.White.copy(alpha = 0.40f), RoundedCornerShape(16.dp)),
+                        .border(1.dp, Color.White.copy(alpha = 0.40f), RoundedCornerShape(15.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Inventory2,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -207,7 +199,7 @@ fun AuthScreen(
                         }
                     }
                     Text(
-                        text = "Быстрый старт без пароля и Google",
+                        text = "Учёт склада, имущества и инструмента",
                         color = TacticalTextSecondary,
                         fontSize = 12.sp
                     )
@@ -221,7 +213,7 @@ fun AuthScreen(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
                     .background(SageGreenPrimary.copy(alpha = 0.14f))
-                    .border(1.dp, SageGreenPrimary.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                    .border(1.dp, SageGreenPrimary.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
                     .padding(horizontal = 12.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -233,13 +225,40 @@ fun AuthScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // 3 compact value chips visible immediately on first screen (sized to fit 360dp cleanly)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)
+            ) {
+                listOf("Офлайн + облако", "М-11 · МБ-7 · Ф-8", "QR для команды").forEach { chip ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(TacticalSurfaceLight)
+                            .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 7.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = chip,
+                            color = TacticalTextSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Main 3D Glass Card
             com.example.ui.components.Card3DSurface(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                accentBorder = SageGreenPrimary.copy(alpha = 0.4f),
+                accentBorder = SageGreenPrimary.copy(alpha = 0.42f),
                 elevated = true
             ) {
                 Column(
@@ -247,7 +266,7 @@ fun AuthScreen(
                         .fillMaxWidth()
                         .padding(16.dp)
                 ) {
-                    // Tab Switcher: Новый склад / Подключиться
+                    // Tab Switcher: Регистрация / По QR / коду
                     TabRow(
                         selectedTabIndex = selectedTab,
                         containerColor = TacticalBg,
@@ -266,7 +285,7 @@ fun AuthScreen(
                                 selectedTab = 0
                                 errorMessage = null
                             },
-                            text = { Text("Новый склад", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                            text = { Text("Регистрация", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                         )
                         Tab(
                             selected = selectedTab == 1,
@@ -278,22 +297,22 @@ fun AuthScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     if (selectedTab == 0) {
                         Text(
-                            text = "Начните сразу — все поля необязательны. Почту можно указать позже при оплате PRO или в настройках.",
+                            text = "Зарегистрируйтесь по Email — лицензия PRO и данные не пропадут при смене телефона.",
                             color = TacticalTextSecondary,
                             fontSize = 12.sp,
-                            lineHeight = 17.sp
+                            lineHeight = 16.sp
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         OutlinedTextField(
                             value = callsign,
                             onValueChange = { callsign = it },
-                            label = { Text("Ваше имя (необязательно)", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            label = { Text("Имя или позывной", color = TacticalTextSecondary, fontSize = 12.sp) },
                             placeholder = { Text("Например: Алексей", color = TacticalTextDim, fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -308,13 +327,13 @@ fun AuthScreen(
                             )
                         )
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         OutlinedTextField(
                             value = unitName,
                             onValueChange = { unitName = it },
-                            label = { Text("Название склада (необязательно)", color = TacticalTextSecondary, fontSize = 12.sp) },
-                            placeholder = { Text("Например: Основной склад", color = TacticalTextDim, fontSize = 12.sp) },
+                            label = { Text("Склад или подразделение", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("Например: Основной склад или 1-я рота", color = TacticalTextDim, fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -328,9 +347,36 @@ fun AuthScreen(
                             )
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                        // Cloud Sync toggle — ON by default so users actually experience QR & cloud sync
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = { email = it },
+                            label = { Text("Электронная почта (Email)", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            placeholder = { Text("name@mail.ru", color = TacticalTextDim, fontSize = 12.sp) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = TacticalSurfaceLight,
+                                unfocusedContainerColor = TacticalSurfaceLight,
+                                focusedBorderColor = SageGreenPrimary,
+                                unfocusedBorderColor = TacticalBorder,
+                                focusedTextColor = TacticalTextPrimary,
+                                unfocusedTextColor = TacticalTextPrimary
+                            )
+                        )
+                        Text(
+                            text = "Для ключа PRO, чека и восстановления; можно оставить пустым для быстрого старта.",
+                            color = TacticalTextMuted,
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.sp,
+                            modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Cloud Sync toggle — ON by default so users experience QR & cloud sync immediately
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -341,36 +387,36 @@ fun AuthScreen(
                                 )
                                 .border(
                                     1.dp,
-                                    if (enableCloudSync) SageGreenPrimary.copy(alpha = 0.40f)
+                                    if (enableCloudSync) SageGreenPrimary.copy(alpha = 0.42f)
                                     else TacticalBorder,
                                     RoundedCornerShape(14.dp)
                                 )
                                 .clickable { enableCloudSync = !enableCloudSync }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = if (enableCloudSync) Icons.Rounded.CloudDone else Icons.Rounded.WifiOff,
                                 contentDescription = null,
                                 tint = if (enableCloudSync) SageGreenBright else TacticalTextMuted,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(21.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Облачная синхронизация и QR-доступ",
+                                    text = "Облако и QR-доступ",
                                     color = TacticalTextPrimary,
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = if (enableCloudSync)
-                                        "Создастся личный код (kapt_…) — можно подключить 2-й телефон и делать копии."
+                                        "Создастся личный код (kapt_…) для 2-го телефона и копий."
                                     else
-                                        "Только локальное хранение на этом телефоне. Включить облако можно позже.",
+                                        "Только локальное хранение. Включить облако можно позже.",
                                     color = TacticalTextMuted,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 13.5.sp
                                 )
                             }
                             Spacer(modifier = Modifier.width(6.dp))
@@ -383,87 +429,16 @@ fun AuthScreen(
                                 )
                             )
                         }
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        // Collapsible optional Email block
-                        val rot by androidx.compose.animation.core.animateFloatAsState(
-                            if (showEmailSection) 180f else 0f,
-                            label = "emailFold"
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(TacticalSurfaceLight)
-                                .border(1.dp, TacticalBorderSubtle, RoundedCornerShape(12.dp))
-                                .clickable { showEmailSection = !showEmailSection }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MarkEmailRead,
-                                contentDescription = null,
-                                tint = SageGreenBright,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Указать Email сейчас (необязательно)",
-                                color = TacticalTextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ExpandMore,
-                                contentDescription = null,
-                                tint = TacticalTextMuted,
-                                modifier = Modifier.graphicsLayer { rotationZ = rot }
-                            )
-                        }
-
-                        AnimatedVisibility(
-                            visible = showEmailSection,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut()
-                        ) {
-                            Column(modifier = Modifier.padding(top = 8.dp)) {
-                                OutlinedTextField(
-                                    value = email,
-                                    onValueChange = { email = it },
-                                    label = { Text("Email (для восстановления и чеков)", color = TacticalTextSecondary, fontSize = 12.sp) },
-                                    placeholder = { Text("name@mail.ru", color = TacticalTextDim, fontSize = 12.sp) },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedContainerColor = TacticalSurfaceLight,
-                                        unfocusedContainerColor = TacticalSurfaceLight,
-                                        focusedBorderColor = SageGreenPrimary,
-                                        unfocusedBorderColor = TacticalBorder,
-                                        focusedTextColor = TacticalTextPrimary,
-                                        unfocusedTextColor = TacticalTextPrimary
-                                    )
-                                )
-                                Text(
-                                    text = "По желанию подтвердите почту 6-значным кодом после нажатия «Начать работу».",
-                                    color = TacticalTextMuted,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
-                                )
-                            }
-                        }
                     } else {
                         // TAB 1: Join existing warehouse via QR or code
                         Text(
-                            text = "Подключите второй телефон к уже работающему складу — отсканируйте QR-код с основного устройства.",
+                            text = "Подключите второй телефон к складу или подразделению — отсканируйте QR-код с основного устройства.",
                             color = TacticalTextSecondary,
                             fontSize = 12.sp,
-                            lineHeight = 17.sp
+                            lineHeight = 16.sp
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         OutlinedButton(
                             onClick = { scanQr() },
@@ -472,7 +447,7 @@ fun AuthScreen(
                                 .height(48.dp),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = SageGreenBright),
-                            border = androidx.compose.foundation.BorderStroke(1.2.dp, SageGreenPrimary.copy(alpha = 0.65f))
+                            border = BorderStroke(1.2.dp, SageGreenPrimary.copy(alpha = 0.65f))
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.QrCodeScanner,
@@ -513,12 +488,12 @@ fun AuthScreen(
                             )
                         )
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         OutlinedTextField(
                             value = callsign,
                             onValueChange = { callsign = it },
-                            label = { Text("Ваше имя (необязательно)", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            label = { Text("Имя или позывной", color = TacticalTextSecondary, fontSize = 12.sp) },
                             placeholder = { Text("Например: Алексей", color = TacticalTextDim, fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -533,12 +508,12 @@ fun AuthScreen(
                             )
                         )
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         OutlinedTextField(
                             value = email,
                             onValueChange = { email = it },
-                            label = { Text("Email (для восстановления PRO, по желанию)", color = TacticalTextSecondary, fontSize = 12.sp) },
+                            label = { Text("Email (если восстанавливаете PRO)", color = TacticalTextSecondary, fontSize = 12.sp) },
                             placeholder = { Text("name@mail.ru", color = TacticalTextDim, fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -555,7 +530,7 @@ fun AuthScreen(
                     }
 
                     if (errorMessage != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = errorMessage!!,
                             color = Color(0xFFEF5350),
@@ -566,7 +541,7 @@ fun AuthScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     // Mandatory compact legal consent block (RuStore & 152-ФЗ)
                     Row(
@@ -643,11 +618,11 @@ fun AuthScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // Primary 3D Submit Button
                     com.example.ui.components.Volumetric3DButton(
-                        text = if (selectedTab == 0) "Начать работу (14 дней PRO)" else "Подключиться к складу",
+                        text = if (selectedTab == 0) "Зарегистрироваться (14 дней PRO)" else "Подключиться к складу",
                         onClick = {
                             if (!consentAgreed) {
                                 errorMessage = "Отметьте согласие с условиями, чтобы продолжить."
@@ -686,7 +661,7 @@ fun AuthScreen(
                                 isLoggedIn = true
                             )
                             if (cleanEmail.isNotEmpty() && selectedTab == 0) {
-                                // Optional verification dialog (user can verify or skip).
+                                // Verification dialog lets user confirm code OR skip so mail outages never block entry.
                                 pendingProfile = prof
                             } else {
                                 onCompleteAuth(prof)
@@ -742,13 +717,13 @@ fun AuthScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Только на этом телефоне (без облака)", fontSize = 12.sp)
+                            Text("Войти только офлайн (без облака)", fontSize = 12.sp)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Offline-First Notice Badge
             Row(
@@ -770,12 +745,10 @@ fun AuthScreen(
                 Text(
                     text = "Данные хранятся локально (Offline-First) и безопасно синхронизируются по вашему личному ключу при наличии сети.",
                     color = TacticalTextMuted,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp
+                    fontSize = 10.5.sp,
+                    lineHeight = 13.5.sp
                 )
             }
-
-            Spacer(modifier = Modifier.height(6.dp))
 
             // Direct Telegram support link
             TextButton(

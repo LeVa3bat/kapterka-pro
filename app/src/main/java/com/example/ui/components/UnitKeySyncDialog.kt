@@ -225,7 +225,7 @@ fun UnitKeySyncDialog(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Volumetric3DButton(
-                        text = "Включить облако и создать QR-код",
+                        text = "Включить облако и QR-код",
                         icon = Icons.Rounded.Sync,
                         onClick = {
                             if (onEnableCloudSync != null) onEnableCloudSync() else onRegenerateKey()
