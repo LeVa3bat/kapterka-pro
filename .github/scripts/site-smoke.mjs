@@ -358,7 +358,7 @@ else ok('professional demo/PRO section is present');
 
 const helpPage = read('docs/help.html');
 if ((helpPage.match(/<h1\b/gi) || []).length !== 1 || !/rel="canonical" href="https:\/\/kapterka-pro\.ru\/help\.html"/.test(helpPage)) fail('help page SEO structure is invalid');
-if (!helpPage.includes('https://t.me/kapterka_help_bot') || !helpPage.includes('index.html#tabDownload')) fail('help page support/install routes are incomplete');
+if (!helpPage.includes('https://t.me/kapterka_help_bot') || !helpPage.includes('/#tabDownload')) fail('help page support/install routes are incomplete');
 if (!index.includes('href="help.html"')) fail('homepage does not link to support center');
 else ok('professional support center is present and linked');
 
