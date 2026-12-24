@@ -151,7 +151,7 @@ test('changed og:image, srcset and video poster are tracked; external dependenci
     'index.html': rootPage('<img src="small.webp" srcset="large.webp 1200w"><video poster="cover.webp"></video><script src="https://third.example/a.js"></script>', ''),
     'small.webp': 'same', 'large.webp': 'new', 'cover.webp': 'new-cover', 'og.webp': 'new-og'
   });
-  f.write('index.html', page('', '<img src="small.webp" srcset="large.webp 1200w"><video poster="cover.webp"></video><script src="https://third.example/a.js"></script>', '<meta property="og:image" content="https://kapterka-pro.ru/og.webp">'));
+  f.write('index.html', page('', '<img src="small.webp" srcset="large.webp 1200w"><video poster="cover.webp"></video><script src="https://third.example/a.js"></script>', '<meta property="og:image" content="https://skladpro-app.ru/og.webp">'));
   const live = new Map(f.data);
   live.set(SITE + '/large.webp', Buffer.from('old'));
   live.set(SITE + '/cover.webp', Buffer.from('old-cover'));
@@ -234,7 +234,7 @@ test('202 records receipt per fingerprint; unchanged rerun and restored cache do
   assert.equal(first.journal.indexingGuaranteed, false);
   assert.equal(first.state.receipts[SITE + '/'].status, 202);
   const payload = JSON.parse(provider.posts()[0].options.body);
-  assert.deepEqual(payload, {host: 'kapterka-pro.ru', key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: [SITE + '/']});
+  assert.deepEqual(payload, {host: 'skladpro-app.ru', key: KEY, keyLocation: `${SITE}/${KEY}.txt`, urlList: [SITE + '/']});
   const secondProvider = remote(f.data);
   const second = await notify(options(plan, secondProvider, {state: JSON.parse(JSON.stringify(first.state))}));
   assert.equal(secondProvider.calls.length, 0);

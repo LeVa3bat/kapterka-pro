@@ -10,7 +10,7 @@ const selected = [
   ['inventarizaciya-na-android.html','inventory-reconcile'],
   ['peremeshchenie-mezhdu-skladami-android.html','stock-transfer']
 ];
-const origin = 'https://kapterka-pro.ru';
+const origin = 'https://skladpro-app.ru';
 const results = [];
 const attributes = tag => Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([,key,value])=>[key,value]));
 const webpSize = buffer => {

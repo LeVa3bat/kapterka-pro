@@ -292,8 +292,10 @@ test('unknown action and wrong method are rejected', async () => {
 });
 
 test('CORS only for the official site', async () => {
-  const good = await call('health', {}, { method: 'GET', origin: 'https://kapterka-pro.ru' });
-  assert.equal(good.headers.get('Access-Control-Allow-Origin'), 'https://kapterka-pro.ru');
+  const good = await call('health', {}, { method: 'GET', origin: 'https://skladpro-app.ru' });
+  assert.equal(good.headers.get('Access-Control-Allow-Origin'), 'https://skladpro-app.ru');
+  const legacy = await call('health', {}, { method: 'GET', origin: 'https://kapterka-pro.ru' });
+  assert.equal(legacy.headers.get('Access-Control-Allow-Origin'), 'https://kapterka-pro.ru');
   const bad = await call('health', {}, { method: 'GET', origin: 'https://evil.example' });
   assert.equal(bad.headers.get('Access-Control-Allow-Origin'), null);
 });

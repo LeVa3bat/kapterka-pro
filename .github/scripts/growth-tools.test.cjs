@@ -125,7 +125,7 @@ for (const formType of Object.keys(FORM_TEMPLATES)) {
   assert.ok(sheet.includes('&apos;=SUM(A1)'), `Formula guard missing in ${formType}`);
   assert.ok(sheet.includes('ООО Тест &amp; Партнёры'), `XML ampersand escape missing in ${formType}`);
   assert.ok(sheet.includes('Мастер &lt;А&gt;'), `XML angle-bracket escape missing in ${formType}`);
-  assert.ok(sheet.includes('kapterka-pro.ru'), `Site attribution missing in ${formType}`);
+  assert.ok(sheet.includes('skladpro-app.ru'), `Site attribution missing in ${formType}`);
 
   // Cross-check with OS native Zip + XML parser (.NET on Windows, Python on POSIX)
   if (process.platform === 'win32') {

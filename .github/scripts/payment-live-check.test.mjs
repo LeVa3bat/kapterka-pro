@@ -11,7 +11,7 @@ function fake(overrides = {}) {
     actions.push(action);
     assert.ok(['health', 'check', 'mail_diag'].includes(action), 'diagnostic must never create payments or send messages');
     const entry = overrides[action] || { health, check: gateway, mail_diag: mail }[action];
-    return new Response(JSON.stringify(entry.body || entry), { status: Number.isInteger(entry.status) ? entry.status : 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://kapterka-pro.ru' } });
+    return new Response(JSON.stringify(entry.body || entry), { status: Number.isInteger(entry.status) ? entry.status : 200, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': 'https://skladpro-app.ru' } });
   };
   return { fetchImpl, actions };
 }

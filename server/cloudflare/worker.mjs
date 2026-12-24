@@ -49,7 +49,7 @@ const EMAIL_CODES_PER_HOUR = 5;
 // Read-only: only used to tell an upgrade from a new registration in Telegram.
 const LEGACY_FIGHTERS = 'fighters';
 const LICENSE_KEY_RE = /^KAPT-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/;
-const ALLOWED_ORIGINS = new Set(['https://kapterka-pro.ru', 'https://www.kapterka-pro.ru']);
+const ALLOWED_ORIGINS = new Set(['https://skladpro-app.ru', 'https://www.skladpro-app.ru', 'https://kapterka-pro.ru', 'https://www.kapterka-pro.ru']);
 
 // Per-isolate state. Cloudflare may run several isolates, so the in-memory
 // limits are a second line of defence behind the optional rate-limit bindings.
@@ -567,7 +567,7 @@ function emailHtml(title, lines, highlight) {
 <div style="max-width:520px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e2e8f0">
 <div style="padding:20px 24px;background:linear-gradient(135deg,#1f7a57,#0f766e);color:#fff;font-weight:800;font-size:20px">Склад PRO</div>
 <div style="padding:24px"><h2 style="margin:0 0 14px;color:#0f172a;font-size:19px">${esc(title)}</h2>${body}${box}
-<p style="margin:18px 0 0;color:#94a3b8;font-size:12px">Если вы не запрашивали это письмо, просто удалите его. Сайт: https://kapterka-pro.ru/</p></div></div></body></html>`;
+<p style="margin:18px 0 0;color:#94a3b8;font-size:12px">Если вы не запрашивали это письмо, просто удалите его. Сайт: https://skladpro-app.ru/</p></div></div></body></html>`;
 }
 
 export function emailReady(cfg) {
@@ -576,7 +576,7 @@ export function emailReady(cfg) {
 
 async function sendEmail(cfg, { toEmail, toName, subject, title, lines, highlight }) {
   if (!emailReady(cfg)) throw new Error('Email provider is not configured');
-  const text = [title, '', ...lines, ...(highlight ? ['', highlight] : []), '', 'https://kapterka-pro.ru/'].join('\n');
+  const text = [title, '', ...lines, ...(highlight ? ['', highlight] : []), '', 'https://skladpro-app.ru/'].join('\n');
   if (cfg.mailRelayUrl && cfg.mailRelaySecret.length >= 16) {
     const r = await fetchWithTimeout(cfg.mailRelayUrl, {
       method: 'POST',
@@ -1471,7 +1471,7 @@ const handlers = {
         title: existing ? 'Код для входа в личный кабинет' : 'Подтверждение регистрации',
         lines: [
           `Ваш одноразовый код: ${code}`,
-          'Введите эти 6 цифр на сайте kapterka-pro.ru. Код действует 10 минут и используется один раз.'
+          'Введите эти 6 цифр на сайте skladpro-app.ru. Код действует 10 минут и используется один раз.'
         ],
         highlight: code
       });
@@ -2046,9 +2046,10 @@ const handlers = {
     const returnUrl =
       returnUrlRaw.startsWith('kapterka://payment_success') ||
       returnUrlRaw.startsWith('kapterka-nextsafe://payment_success') ||
+      returnUrlRaw.startsWith('https://skladpro-app.ru/') ||
       returnUrlRaw.startsWith('https://kapterka-pro.ru/')
         ? returnUrlRaw
-        : 'https://kapterka-pro.ru/?payment=check#tabPayment';
+        : 'https://skladpro-app.ru/?payment=check#tabPayment';
     const idempotenceKey = cleanText(body.idempotence_key || query.idempotence_key || crypto.randomUUID(), 64);
 
     const metadata = { callsign, email, duration_days: String(tariff.days), product: tariff.product };

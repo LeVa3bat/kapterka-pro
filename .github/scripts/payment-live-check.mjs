@@ -7,7 +7,7 @@ export async function checkPaymentApi({ fetchImpl = fetch, baseUrl = DEFAULT_PAY
   const request = async (action, body) => {
     const response = await fetchImpl(`${baseUrl}/?action=${action}`, {
       method: body ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://kapterka-pro.ru' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://skladpro-app.ru' },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(action === 'mail_diag' ? 65000 : 25000)
     });
@@ -15,7 +15,7 @@ export async function checkPaymentApi({ fetchImpl = fetch, baseUrl = DEFAULT_PAY
     if (!response.ok || !data || data.ok !== true) {
       throw new Error(`${action}: HTTP ${response.status}, ${data?.error || 'invalid response'}`);
     }
-    if (response.headers.get('Access-Control-Allow-Origin') !== 'https://kapterka-pro.ru') {
+    if (response.headers.get('Access-Control-Allow-Origin') !== 'https://skladpro-app.ru') {
       throw new Error(`${action}: official website CORS is missing`);
     }
     return data;

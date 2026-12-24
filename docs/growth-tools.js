@@ -323,7 +323,7 @@
     var footRow = signRow + 2;
     sheetRows.push(
       '<row r="' + footRow + '" ht="18" customHeight="1">' +
-      xmlTextCell('A' + footRow, 6, 'Сформировано бесплатно на kapterka-pro.ru • Автоматический учёт, QR-синхронизация и выгрузка без лимитов на Android — Склад PRO') +
+      xmlTextCell('A' + footRow, 6, 'Сформировано бесплатно на skladpro-app.ru • Автоматический учёт, QR-синхронизация и выгрузка без лимитов на Android — Склад PRO') +
       '</row>'
     );
 
@@ -754,7 +754,7 @@
   }
 
   function initTeamShare() {
-    var shareUrl = 'https://kapterka-pro.ru/?utm_source=referral&utm_medium=share&utm_campaign=team_qr_400';
+    var shareUrl = 'https://skladpro-app.ru/?utm_source=referral&utm_medium=share&utm_campaign=team_qr_400';
     var shareTitle = 'Склад PRO — общий склад на Android по QR';
     var shareText = 'Удобный складской учёт на Android (офлайн + заявки по QR + Excel М-11, МБ-7, Формы 8 и 18). Ставь приложение — подключу к складу по QR за 5 секунд:';
 

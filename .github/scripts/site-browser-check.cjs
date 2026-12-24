@@ -53,7 +53,7 @@ const evidence = process.env.QA_OUTPUT || 'growth/qa';
       await page.getByRole('button',{name:'Посоветовать приложение',exact:true}).click();
       const shares=await page.evaluate(()=>({payloads:window.testShares,events:window.testEvents}));
       assert.equal(shares.payloads.length,2); assert.deepEqual(shares.events,['share_menu_requested','share_menu_requested']);
-      assert.ok(shares.payloads.every(p=>p.url.startsWith('https://kapterka-pro.ru/')&&!p.files));
+      assert.ok(shares.payloads.every(p=>p.url.startsWith('https://skladpro-app.ru/')&&!p.files));
       assert.deepEqual(errors,[],device+': browser errors');
       await context.close();
     }

@@ -197,7 +197,7 @@ if (manifest.name !== 'Склад PRO' || !manifest.start_url || !Array.isArray(
 }
 
 const securityTxt = read('docs/.well-known/security.txt');
-if (!/Contact:\s*mailto:/i.test(securityTxt) || !/Canonical:\s*https:\/\/kapterka-pro\.ru\/\.well-known\/security\.txt/i.test(securityTxt)) {
+if (!/Contact:\s*mailto:/i.test(securityTxt) || !/Canonical:\s*https:\/\/skladpro-app\.ru\/\.well-known\/security\.txt/i.test(securityTxt)) {
   fail('security.txt is missing contact/canonical');
 } else {
   ok('security.txt contains contact and canonical');
@@ -305,37 +305,37 @@ if (googleVerify !== 'google-site-verification: google3271685078741b10.html') fa
 else ok('Google verification file is valid');
 
 const robots = read('docs/robots.txt');
-if (!/Sitemap:\s*https:\/\/kapterka-pro\.ru\/sitemap\.xml/i.test(robots)) fail('robots.txt must reference the canonical sitemap');
+if (!/Sitemap:\s*https:\/\/skladpro-app\.ru\/sitemap\.xml/i.test(robots)) fail('robots.txt must reference the canonical sitemap');
 else ok('robots.txt points to the canonical sitemap');
 
 const sitemap = read('docs/sitemap.xml');
 const requiredSitemapUrls = [
-  'https://kapterka-pro.ru/',
-  'https://kapterka-pro.ru/privacy.html',
-  'https://kapterka-pro.ru/terms.html',
-  'https://kapterka-pro.ru/security.html',
-  'https://kapterka-pro.ru/updates.html',
-  'https://kapterka-pro.ru/help.html',
-  'https://kapterka-pro.ru/skladskoy-uchet-android.html',
-  'https://kapterka-pro.ru/uchet-imushchestva-offline.html',
-  'https://kapterka-pro.ru/uchet-ostatkov-na-telefone.html',
-  'https://kapterka-pro.ru/guides.html',
-  'https://kapterka-pro.ru/prihod-rashod-sklad-android.html',
-  'https://kapterka-pro.ru/inventarizaciya-na-android.html',
-  'https://kapterka-pro.ru/uchet-vydachi-imushchestva-android.html',
-  'https://kapterka-pro.ru/peremeshchenie-mezhdu-skladami-android.html',
-  'https://kapterka-pro.ru/uchet-tmc-android.html',
-  'https://kapterka-pro.ru/uchet-instrumenta-android.html',
-  'https://kapterka-pro.ru/uchet-oborudovaniya-android.html',
-  'https://kapterka-pro.ru/uchet-inventarya-android.html',
-  'https://kapterka-pro.ru/skladskoy-uchet-dlya-nebolshogo-sklada.html',
-  'https://kapterka-pro.ru/sklad-bez-1c-na-telefone.html',
-  'https://kapterka-pro.ru/zhurnal-dvizheniya-imushchestva-android.html',
-  'https://kapterka-pro.ru/uchet-neskolkih-skladov-android.html',
-  'https://kapterka-pro.ru/bezopasnoe-obnovlenie-kapterka-pro.html',
-  'https://kapterka-pro.ru/nakladnaya-m-11-na-telefone.html',
-  'https://kapterka-pro.ru/uchet-specodezhdy-i-siz-android.html',
-  'https://kapterka-pro.ru/uchet-zapchastey-v-avtoservise-android.html'
+  'https://skladpro-app.ru/',
+  'https://skladpro-app.ru/privacy.html',
+  'https://skladpro-app.ru/terms.html',
+  'https://skladpro-app.ru/security.html',
+  'https://skladpro-app.ru/updates.html',
+  'https://skladpro-app.ru/help.html',
+  'https://skladpro-app.ru/skladskoy-uchet-android.html',
+  'https://skladpro-app.ru/uchet-imushchestva-offline.html',
+  'https://skladpro-app.ru/uchet-ostatkov-na-telefone.html',
+  'https://skladpro-app.ru/guides.html',
+  'https://skladpro-app.ru/prihod-rashod-sklad-android.html',
+  'https://skladpro-app.ru/inventarizaciya-na-android.html',
+  'https://skladpro-app.ru/uchet-vydachi-imushchestva-android.html',
+  'https://skladpro-app.ru/peremeshchenie-mezhdu-skladami-android.html',
+  'https://skladpro-app.ru/uchet-tmc-android.html',
+  'https://skladpro-app.ru/uchet-instrumenta-android.html',
+  'https://skladpro-app.ru/uchet-oborudovaniya-android.html',
+  'https://skladpro-app.ru/uchet-inventarya-android.html',
+  'https://skladpro-app.ru/skladskoy-uchet-dlya-nebolshogo-sklada.html',
+  'https://skladpro-app.ru/sklad-bez-1c-na-telefone.html',
+  'https://skladpro-app.ru/zhurnal-dvizheniya-imushchestva-android.html',
+  'https://skladpro-app.ru/uchet-neskolkih-skladov-android.html',
+  'https://skladpro-app.ru/bezopasnoe-obnovlenie-kapterka-pro.html',
+  'https://skladpro-app.ru/nakladnaya-m-11-na-telefone.html',
+  'https://skladpro-app.ru/uchet-specodezhdy-i-siz-android.html',
+  'https://skladpro-app.ru/uchet-zapchastey-v-avtoservise-android.html'
 ];
 const missingSitemapUrls = requiredSitemapUrls.filter(url => !sitemap.includes('<loc>' + url + '</loc>'));
 if (missingSitemapUrls.length) fail('sitemap is missing URLs: ' + missingSitemapUrls.join(', '));
@@ -357,7 +357,7 @@ if (!index.includes('3 дня') || !index.includes('490 ₽') || !index.includes
 else ok('professional demo/PRO section is present');
 
 const helpPage = read('docs/help.html');
-if ((helpPage.match(/<h1\b/gi) || []).length !== 1 || !/rel="canonical" href="https:\/\/kapterka-pro\.ru\/help\.html"/.test(helpPage)) fail('help page SEO structure is invalid');
+if ((helpPage.match(/<h1\b/gi) || []).length !== 1 || !/rel="canonical" href="https:\/\/skladpro-app\.ru\/help\.html"/.test(helpPage)) fail('help page SEO structure is invalid');
 if (!helpPage.includes('https://t.me/kapterka_help_bot') || !helpPage.includes('/#tabDownload')) fail('help page support/install routes are incomplete');
 if (!index.includes('href="help.html"')) fail('homepage does not link to support center');
 else ok('professional support center is present and linked');
@@ -487,8 +487,8 @@ if (!index.includes('lp-guides') ||
     !index.includes('href="inventarizaciya-na-android.html"')) {
   fail('homepage SEO content hub is incomplete');
 }
-if (!index.includes('"@id": "https://kapterka-pro.ru/#website"') ||
-    !index.includes('"@id": "https://kapterka-pro.ru/#organization"')) {
+if (!index.includes('"@id": "https://skladpro-app.ru/#website"') ||
+    !index.includes('"@id": "https://skladpro-app.ru/#organization"')) {
   fail('homepage WebSite/Organization structured data is missing');
 }
 else ok('visible SEO content hub and entity structured data are present');

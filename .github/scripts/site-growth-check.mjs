@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 const read = name=>fs.readFileSync(path.join('docs',name),'utf8');
 const sitemap = read('sitemap.xml');
-if (!read('robots.txt').includes('Sitemap: https://kapterka-pro.ru/sitemap.xml')) throw new Error('robots sitemap missing');
+if (!read('robots.txt').includes('Sitemap: https://skladpro-app.ru/sitemap.xml')) throw new Error('robots sitemap missing');
 const urls = [...sitemap.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)];
 const seen = new Set();
 for (const [,url,lastmod] of urls) {
   if (seen.has(url)) throw new Error('Duplicate sitemap URL: '+url); seen.add(url);
-  if (!url.startsWith('https://kapterka-pro.ru/') || !/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) throw new Error('Invalid sitemap metadata');
+  if (!url.startsWith('https://skladpro-app.ru/') || !/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) throw new Error('Invalid sitemap metadata');
   const file = new URL(url).pathname.slice(1) || 'index.html', source = read(file);
   const canonical = /<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/.exec(source)?.[1];
   if (canonical !== url) throw new Error('Canonical mismatch: '+file);
