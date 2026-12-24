@@ -1,30 +1,30 @@
 import fs from 'node:fs';
 
 const targets = [
-  { name: 'Главная', url: 'https://kapterka-pro.ru/', own: true },
-  { name: 'Помощь', url: 'https://kapterka-pro.ru/help.html', own: true },
-  { name: 'Безопасность', url: 'https://kapterka-pro.ru/security.html', own: true },
-  { name: 'Обновления', url: 'https://kapterka-pro.ru/updates.html', own: true },
-  { name: 'Конфиденциальность', url: 'https://kapterka-pro.ru/privacy.html', own: true },
-  { name: 'Оферта', url: 'https://kapterka-pro.ru/terms.html', own: true },
-  { name: 'Release manifest', url: 'https://kapterka-pro.ru/release.json', own: true },
-  { name: 'Материалы', url: 'https://kapterka-pro.ru/guides.html', own: true },
-  { name: 'Приход и расход', url: 'https://kapterka-pro.ru/prihod-rashod-sklad-android.html', own: true },
-  { name: 'Инвентаризация', url: 'https://kapterka-pro.ru/inventarizaciya-na-android.html', own: true },
-  { name: 'Выдача имущества', url: 'https://kapterka-pro.ru/uchet-vydachi-imushchestva-android.html', own: true },
-  { name: 'Перемещение между складами', url: 'https://kapterka-pro.ru/peremeshchenie-mezhdu-skladami-android.html', own: true },
-  { name: 'Учёт ТМЦ', url: 'https://kapterka-pro.ru/uchet-tmc-android.html', own: true },
-  { name: 'Учёт инструмента', url: 'https://kapterka-pro.ru/uchet-instrumenta-android.html', own: true },
-  { name: 'Учёт оборудования', url: 'https://kapterka-pro.ru/uchet-oborudovaniya-android.html', own: true },
-  { name: 'Учёт инвентаря', url: 'https://kapterka-pro.ru/uchet-inventarya-android.html', own: true },
-  { name: 'Небольшой склад', url: 'https://kapterka-pro.ru/skladskoy-uchet-dlya-nebolshogo-sklada.html', own: true },
-  { name: 'Склад без 1С', url: 'https://kapterka-pro.ru/sklad-bez-1c-na-telefone.html', own: true },
-  { name: 'Журнал движения', url: 'https://kapterka-pro.ru/zhurnal-dvizheniya-imushchestva-android.html', own: true },
-  { name: 'Несколько складов', url: 'https://kapterka-pro.ru/uchet-neskolkih-skladov-android.html', own: true },
-  { name: 'Безопасное обновление', url: 'https://kapterka-pro.ru/bezopasnoe-obnovlenie-kapterka-pro.html', own: true },
-  { name: 'Быстрый старт', url: 'https://kapterka-pro.ru/kak-nachat-rabotu-kapterka-pro.html', own: true },
-  { name: 'Резервная копия', url: 'https://kapterka-pro.ru/rezervnaya-kopiya-kapterka-pro.html', own: true },
-  { name: 'Перенос на новый телефон', url: 'https://kapterka-pro.ru/perenos-kapterka-pro-na-novyy-telefon.html', own: true },
+  { name: 'Главная', url: 'https://skladpro-app.ru/', own: true },
+  { name: 'Помощь', url: 'https://skladpro-app.ru/help.html', own: true },
+  { name: 'Безопасность', url: 'https://skladpro-app.ru/security.html', own: true },
+  { name: 'Обновления', url: 'https://skladpro-app.ru/updates.html', own: true },
+  { name: 'Конфиденциальность', url: 'https://skladpro-app.ru/privacy.html', own: true },
+  { name: 'Оферта', url: 'https://skladpro-app.ru/terms.html', own: true },
+  { name: 'Release manifest', url: 'https://skladpro-app.ru/release.json', own: true },
+  { name: 'Материалы', url: 'https://skladpro-app.ru/guides.html', own: true },
+  { name: 'Приход и расход', url: 'https://skladpro-app.ru/prihod-rashod-sklad-android.html', own: true },
+  { name: 'Инвентаризация', url: 'https://skladpro-app.ru/inventarizaciya-na-android.html', own: true },
+  { name: 'Выдача имущества', url: 'https://skladpro-app.ru/uchet-vydachi-imushchestva-android.html', own: true },
+  { name: 'Перемещение между складами', url: 'https://skladpro-app.ru/peremeshchenie-mezhdu-skladami-android.html', own: true },
+  { name: 'Учёт ТМЦ', url: 'https://skladpro-app.ru/uchet-tmc-android.html', own: true },
+  { name: 'Учёт инструмента', url: 'https://skladpro-app.ru/uchet-instrumenta-android.html', own: true },
+  { name: 'Учёт оборудования', url: 'https://skladpro-app.ru/uchet-oborudovaniya-android.html', own: true },
+  { name: 'Учёт инвентаря', url: 'https://skladpro-app.ru/uchet-inventarya-android.html', own: true },
+  { name: 'Небольшой склад', url: 'https://skladpro-app.ru/skladskoy-uchet-dlya-nebolshogo-sklada.html', own: true },
+  { name: 'Склад без 1С', url: 'https://skladpro-app.ru/sklad-bez-1c-na-telefone.html', own: true },
+  { name: 'Журнал движения', url: 'https://skladpro-app.ru/zhurnal-dvizheniya-imushchestva-android.html', own: true },
+  { name: 'Несколько складов', url: 'https://skladpro-app.ru/uchet-neskolkih-skladov-android.html', own: true },
+  { name: 'Безопасное обновление', url: 'https://skladpro-app.ru/bezopasnoe-obnovlenie-kapterka-pro.html', own: true },
+  { name: 'Быстрый старт', url: 'https://skladpro-app.ru/kak-nachat-rabotu-kapterka-pro.html', own: true },
+  { name: 'Резервная копия', url: 'https://skladpro-app.ru/rezervnaya-kopiya-kapterka-pro.html', own: true },
+  { name: 'Перенос на новый телефон', url: 'https://skladpro-app.ru/perenos-kapterka-pro-na-novyy-telefon.html', own: true },
   { name: 'RuStore', url: 'https://apps.rustore.ru/app/com.aistudio.kapterka.jmwqve', own: false },
   { name: 'Telegram канал', url: 'https://t.me/kapterka_pro', own: false },
   { name: 'Telegram поддержка', url: 'https://t.me/kapterka_help_bot', own: false }
@@ -35,7 +35,7 @@ const expectedVersion = JSON.parse(fs.readFileSync('docs/version.json', 'utf8'))
 async function waitForPublishedVersion() {
   for (let attempt = 1; attempt <= 15; attempt++) {
     try {
-      const response = await fetch('https://kapterka-pro.ru/version.json?_=' + Date.now(), {
+      const response = await fetch('https://skladpro-app.ru/version.json?_=' + Date.now(), {
         cache: 'no-store',
         headers: { 'user-agent': 'Kapterka-Pro-Site-Quality/1.0' }
       });
@@ -87,7 +87,7 @@ async function check(target) {
 }
 // До публикации наблюдаем доступность текущего сайта без ожидания локальной версии.
 if (process.argv.includes('--observe')) {
-  const response = await fetch('https://kapterka-pro.ru/version.json', {signal:AbortSignal.timeout(timeoutMs)});
+  const response = await fetch('https://skladpro-app.ru/version.json', {signal:AbortSignal.timeout(timeoutMs)});
   const live = await response.json();
   console.log(`OBSERVE: published=${live.version}; local=${expectedVersion}; equality is not required before publication`);
 } else await waitForPublishedVersion();

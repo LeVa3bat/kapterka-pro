@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kapterka-pro.ru/sitemap.xml
+Sitemap: https://skladpro-app.ru/sitemap.xml

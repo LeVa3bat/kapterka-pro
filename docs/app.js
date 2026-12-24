@@ -1101,7 +1101,7 @@ async function processYooKassaPayment() {
     const createPayload = {
       email, callsign, web_claim_token: request.webClaimToken,
       idempotence_key: request.idempotenceKey,
-      return_url: 'https://kapterka-pro.ru/?payment=check#tabPayment',
+      return_url: 'https://skladpro-app.ru/?payment=check#tabPayment',
       ...(plan.days !== 30 ? { plan_days: plan.days } : {})
     };
     const data = existingUrl ? { payment_id: request.paymentId, confirmation_url: existingUrl } : await requestPaymentApi('create', createPayload);

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export const SITE = 'https://kapterka-pro.ru';
+export const SITE = 'https://skladpro-app.ru';
 export const KEY = '903fd952854fcb833f54ad87ef4b033b';
 export const ENDPOINT = 'https://api.indexnow.org/indexnow';
 const VERSION = 1;

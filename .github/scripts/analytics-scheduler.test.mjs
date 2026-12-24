@@ -22,7 +22,7 @@ function browser(code, { idle = true, readyState = 'loading', calculator = false
   };
   const document = {
     readyState,
-    referrer: 'https://kapterka-pro.ru/',
+    referrer: 'https://skladpro-app.ru/',
     getElementById: id => id === 'reconcile-form' && calculator
       ? {} : scripts.find(script => script.id === id),
     createElement: () => ({}),
@@ -30,7 +30,7 @@ function browser(code, { idle = true, readyState = 'loading', calculator = false
     addEventListener() {}
   };
   const context = {
-    document, location: { href: 'https://kapterka-pro.ru/', pathname: '/' },
+    document, location: { href: 'https://skladpro-app.ru/', pathname: '/' },
     setTimeout, clearTimeout: id => timers.delete(id),
     addEventListener(type, fn, options) {
       const callbacks = listeners.get(type) || [];

@@ -106,7 +106,7 @@ function savedOrder(account = '') {
       assert.match(call.payload.web_claim_token, /^[a-f0-9]{64}$/);
       assert.match(call.payload.idempotence_key, /^[a-f0-9]{64}$/);
       assert.equal(call.payload.fighter_id, undefined);
-      assert.equal(call.payload.return_url, 'https://kapterka-pro.ru/?payment=check#tabPayment');
+      assert.equal(call.payload.return_url, 'https://skladpro-app.ru/?payment=check#tabPayment');
       const redirected = await f.page.evaluate(() => window.testPaymentRedirects);
       assert.equal(redirected[0].url, confirmationUrl);
       assert.equal(redirected[0].order[''].paymentId, paymentId);

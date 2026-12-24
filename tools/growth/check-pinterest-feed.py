@@ -68,15 +68,15 @@ def check():
         for key in ("imageMatchesEnclosure", "destinationWorksAndRetainsUtm", "duplicateCheckPassed"):
             require(proof[key] is True, "Expansion needs verified " + key)
     for entry in entries:
-        canonical = "https://kapterka-pro.ru/" + entry["page"]
+        canonical = "https://skladpro-app.ru/" + entry["page"]
         require(entry["guid"] == canonical, "GUID must stay canonical without UTM")
         require((ROOT / "docs" / entry["page"]).is_file(), "Missing target article")
         link = urlparse(entry["link"])
-        require(link.scheme == "https" and link.netloc == "kapterka-pro.ru"
+        require(link.scheme == "https" and link.netloc == "skladpro-app.ru"
                 and link.path == "/" + entry["page"] and not link.fragment, "Wrong article destination")
         require(parse_qs(link.query) == {"utm_source": ["pinterest"], "utm_medium": ["organic_social"],
                 "utm_campaign": ["evergreen"], "utm_content": [entry["slug"]]}, "Wrong or duplicated UTM")
-        require(entry["image"] == "https://kapterka-pro.ru/images/pinterest/" + entry["slug"] + ".jpg", "Wrong cover URL")
+        require(entry["image"] == "https://skladpro-app.ru/images/pinterest/" + entry["slug"] + ".jpg", "Wrong cover URL")
         cover = ROOT / "docs/images/pinterest" / (entry["slug"] + ".jpg")
         require(jpeg_size(cover.read_bytes()) == (1000, 1500), "Cover dimensions must be 1000 x 1500")
         datetime.fromisoformat(entry["feedPublishedAt"])
