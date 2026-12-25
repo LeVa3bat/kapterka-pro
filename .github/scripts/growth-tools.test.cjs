@@ -103,6 +103,8 @@ const requiredEntries = [
 ];
 
 assert.ok(FORM_TEMPLATES.mb8, 'FORM_TEMPLATES.mb8 must exist');
+assert.ok(FORM_TEMPLATES.inv3, 'FORM_TEMPLATES.inv3 must exist');
+assert.equal(FORM_TEMPLATES.inv3.fileName, 'inventarizacionnaya-opis-inv3.xlsx');
 for (const formType of Object.keys(FORM_TEMPLATES)) {
   const result = buildFormXlsxBytes({
     formType,
@@ -127,6 +129,15 @@ for (const formType of Object.keys(FORM_TEMPLATES)) {
   assert.ok(sheet.includes('ООО Тест &amp; Партнёры'), `XML ampersand escape missing in ${formType}`);
   assert.ok(sheet.includes('Мастер &lt;А&gt;'), `XML angle-bracket escape missing in ${formType}`);
   assert.ok(sheet.includes('skladpro-app.ru'), `Site attribution missing in ${formType}`);
+  if (formType === 'inv3') {
+    assert.ok(sheet.includes('ОКУД 0317003'), 'INV-3 OKUD missing');
+    assert.ok(sheet.includes('Факт (кол-во)'), 'INV-3 qty column header missing');
+    assert.ok(sheet.includes('Председатель комиссии'), 'INV-3 sign line missing');
+  }
+  if (formType === 'mb8') {
+    assert.ok(sheet.includes('ОКУД 0320004'), 'MB-8 OKUD missing');
+    assert.ok(sheet.includes('Председатель комиссии'), 'MB-8 sign line missing');
+  }
 
   // Cross-check with OS native Zip + XML parser (.NET on Windows, Python on POSIX)
   if (process.platform === 'win32') {
