@@ -4,8 +4,8 @@ Android-приложение и официальный сайт проекта.
 
 ## Текущий релиз
 
-- Версия: **4.0.4**
-- Build / versionCode: **44**
+- Версия: **4.0.5**
+- Build / versionCode: **45**
 - Package: `com.aistudio.kapterka.jmwqve`
 - Сайт: папка `docs`
 - Room DB: версия 3
