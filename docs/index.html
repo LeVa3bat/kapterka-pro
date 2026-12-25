@@ -186,6 +186,10 @@
 
   <!-- Analytics: queue immediately; load vendors in idle time after load (1.5s) or first interaction. -->
   <script>
+    const analyticsHostMatch = String((location && location.href) || '').match(/^https?:\/\/([^/?#:]+)/i);
+    const analyticsHost = String((location && location.hostname) || (analyticsHostMatch && analyticsHostMatch[1]) || '').toLowerCase();
+    const analyticsHostAllowed = analyticsHost === 'skladpro-app.ru' || analyticsHost === 'www.skladpro-app.ru';
+
     window.dataLayer = window.dataLayer || [];
     function gtag(){ dataLayer.push(arguments); }
     gtag('js', new Date());
@@ -221,7 +225,7 @@
         document.head.appendChild(script);
       }
       function start() {
-        if (started) return;
+        if (started || !analyticsHostAllowed) return;
         started = true;
         window.clearTimeout(delayTimer);
         interactionTypes.forEach(type =>
@@ -243,6 +247,7 @@
         });
       }
       window.__kapterkaStartAnalytics = start;
+      if (!analyticsHostAllowed) return;
       interactionTypes.forEach(type =>
         window.addEventListener(type, start, { once:true, passive:true, capture:true })
       );
@@ -624,7 +629,7 @@
               </a>
             </div>
             <div class="lp-npd-note">
-              <strong>Оплата ЮKassa (магазин №1450722):</strong> СБП, МИР, SberPay · самозанятый НПД (ИНН 250104230398, ФЗ № 422-ФЗ). Ключ на Email автоматически, чек «Мой налог» по <a href="terms.html">публичной оферте</a>.
+              <strong>Оплата ЮKassa (магазин №1577920):</strong> СБП, МИР, SberPay · самозанятый НПД (ИНН 250104230398, ФЗ № 422-ФЗ). Ключ на Email автоматически, чек «Мой налог» по <a href="terms.html">публичной оферте</a>.
             </div>
           </div>
         </div>
@@ -972,7 +977,7 @@
                 </div>
                 <div class="v2-payment-warning">Если банк отклоняет переход к оплате, временно отключите VPN. Автосписаний нет — при продлении дни суммируются.</div>
                 <button type="button" id="btnPayYooKassaMain" class="btn btn-gold btn-lg v2-full-btn" onclick="processYooKassaPayment()">Оплатить 290 ₽ через ЮKassa</button>
-                <div class="v2-payment-footnote">ЮKassa (магазин №1450722) · Самозанятый НПД (ИНН 250104230398, без 54-ФЗ ККТ)</div>
+                <div class="v2-payment-footnote">ЮKassa (магазин №1577920) · Самозанятый НПД (ИНН 250104230398, без 54-ФЗ ККТ)</div>
                 <div class="v3-legal-line">Нажимая «Оплатить», вы принимаете <a href="terms.html">публичную оферту</a> и <a href="privacy.html">политику конфиденциальности</a>.</div>
               </div>
 

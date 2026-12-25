@@ -12,9 +12,10 @@ const bootstraps = [
   ['guide', fs.readFileSync(new URL('../../docs/guide-analytics.js', import.meta.url), 'utf8')]
 ];
 
-function browser(code, { idle = true, readyState = 'loading', calculator = false } = {}) {
+function browser(code, { idle = true, readyState = 'loading', calculator = false, href = 'https://skladpro-app.ru/', hostname } = {}) {
   let now = 0, timerId = 0;
   const timers = new Map(), idleTasks = [], listeners = new Map(), scripts = [];
+  const resolvedHostname = hostname ?? new URL(href).hostname;
   const setTimeout = (fn, delay = 0) => {
     const id = ++timerId;
     timers.set(id, { fn, due: now + delay });
@@ -30,7 +31,7 @@ function browser(code, { idle = true, readyState = 'loading', calculator = false
     addEventListener() {}
   };
   const context = {
-    document, location: { href: 'https://skladpro-app.ru/', pathname: '/' },
+    document, location: { href, hostname: resolvedHostname, pathname: '/' },
     setTimeout, clearTimeout: id => timers.delete(id),
     addEventListener(type, fn, options) {
       const callbacks = listeners.get(type) || [];
@@ -126,6 +127,42 @@ for (const [name, code] of bootstraps) {
     b.scripts[0].onerror();
     b.advance(1500);
     assert.equal(b.scripts.length, 2);
+  });
+
+  test(`${name}: non-production hosts never load external analytics vendors`, () => {
+    const hosts = [
+      { href: 'http://127.0.0.1:4173/' },
+      { href: 'http://localhost:4173/' },
+      { href: 'https://leva3bat.github.io/kapterka-pro/' },
+      { href: 'file:///C:/Projects/kapterka-pro/docs/index.html', hostname: '' }
+    ];
+    for (const target of hosts) {
+      const b = browser(code, target);
+      b.dispatch('load');
+      b.dispatch('pointerdown');
+      b.advance(10000);
+      b.runIdle();
+      b.context.__kapterkaStartAnalytics?.();
+      b.context.trackPublicTool?.('calculator_use');
+      b.advance(10000);
+      b.runIdle();
+      assert.equal(b.scripts.length, 0, `${target.href}: no external analytics script may load`);
+      assert.equal(b.idleTasks.length, 0, `${target.href}: no idle analytics task may be queued`);
+    }
+  });
+
+  test(`${name}: www production host remains allowed`, () => {
+    const b = browser(code, { href: 'https://www.skladpro-app.ru/' });
+    b.dispatch('load');
+    b.advance(1500);
+    b.runIdle();
+    assert.equal(b.scripts.length, 1);
+    assert.match(b.scripts[0].src, /mc\.yandex\.ru/);
+    b.scripts[0].onload();
+    b.advance(1500);
+    b.runIdle();
+    assert.equal(b.scripts.length, 2);
+    assert.match(b.scripts[1].src, /googletagmanager\.com/);
   });
 }
 

@@ -69,7 +69,7 @@ export function getConfig(env = {}) {
   const amount90 = Number(env.PAYMENT_AMOUNT_90_RUB || 750);
   const amount365 = Number(env.PAYMENT_AMOUNT_365_RUB || 1990);
   return {
-    shopId: String(env.YOOKASSA_SHOP_ID || '1450722'),
+    shopId: String(env.YOOKASSA_SHOP_ID || '1577920'),
     secretKey: String(env.YOOKASSA_SECRET_KEY || ''),
     amountRub: Number.isFinite(amount) && amount > 0 ? amount : 290,
     amount90Rub: Number.isFinite(amount90) && amount90 > 0 ? amount90 : 750,
