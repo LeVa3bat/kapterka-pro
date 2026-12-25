@@ -895,6 +895,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
             }
 
             // Persist a unit key only after the switch is proven safe.
+            val hadLocalDataBefore = repository.hasLocalUnitData()
             licenseManager.saveUnitKeyToVault(resolvedKey)
 
             val updatedProfile = profile.copy(
@@ -933,7 +934,37 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                     else "Вход выполнен! Склад: $resolvedUnitName"
                 )
             }
-            repository.triggerCloudSync()
+            val (syncOk, _) = if (isUnitSwitch) {
+                repository.switchUnitKeyAndSync(updatedProfile, hadLocalDataBefore)
+            } else {
+                repository.triggerCloudSync(hasLocalDataOverride = hadLocalDataBefore)
+            }
+            if (!hadLocalDataBefore && resolvedKey.isNotBlank() && syncOk && _needsProfileSelection.value) {
+                val pts = repository.allPoints.first()
+                val items = repository.allItems.first()
+                val hasWorking = repository.hasLocalUnitData()
+                val onlyBlankEmptyBase = pts.size == 1 &&
+                    pts[0].id == "base_sklad" &&
+                    pts[0].name == "Основной склад" &&
+                    pts[0].description == "Основное место хранения"
+                if (hasWorking || (pts.isNotEmpty() && !onlyBlankEmptyBase) || items.isNotEmpty()) {
+                    val detected = com.example.data.sync.SyncReconcilePolicy.detectProfileModeFromCloud(pts, items)
+                    if (detected != null) {
+                        _workspaceProfileMode.value = detected
+                        _needsProfileSelection.value = false
+                        prefs.edit()
+                            .putString("workspace_profile_mode", detected.code)
+                            .putBoolean("workspace_profile_chosen", true)
+                            .apply()
+                        val cats = (com.example.data.local.InitialData.getCategoriesFor(detected) +
+                            items.map { it.serviceCategory.trim() }.filter { it.isNotEmpty() }).distinct()
+                        saveCategoriesToPrefs(cats)
+                        _selectedPointId.value = pts.firstOrNull { it.isBase }?.id
+                            ?: pts.firstOrNull()?.id
+                            ?: "base_sklad"
+                    }
+                }
+            }
             
             // Отправляем уведомление разработчику в Telegram
             com.example.data.notification.TelegramNotifier.notifyRegistration(
@@ -963,6 +994,7 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 return@launch
             }
 
+            val hadLocalData = repository.hasLocalUnitData()
             licenseManager.saveUnitKeyToVault(clean)
             val updated = current.copy(unitKey = clean)
             repository.saveUserProfile(updated, syncNow = false)
@@ -980,7 +1012,13 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 role = if (_workspaceProfileMode.value.isMilitary) "Старшина подразделения" else "Кладовщик"
             )
             
-            val (_, msg) = repository.triggerCloudSync()
+            val (ok, msg) = repository.switchUnitKeyAndSync(updated, hadLocalData)
+            if (ok) {
+                val points = repository.allPoints.first()
+                if (points.isNotEmpty() && points.none { it.id == _selectedPointId.value }) {
+                    _selectedPointId.value = points.firstOrNull { it.isBase }?.id ?: points.first().id
+                }
+            }
             _toastEvent.emit(msg)
         }
     }
@@ -1122,7 +1160,13 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 if (_workspaceProfileMode.value.isMilitary) "Загружаю данные подразделения из облака..."
                 else "Загружаю данные склада из облака..."
             )
-            val (_, msg) = repository.replaceLocalWithCloud()
+            val (ok, msg) = repository.replaceLocalWithCloud()
+            if (ok) {
+                val points = repository.allPoints.first()
+                if (points.isNotEmpty() && points.none { it.id == _selectedPointId.value }) {
+                    _selectedPointId.value = points.firstOrNull { it.isBase }?.id ?: points.first().id
+                }
+            }
             _toastEvent.emit(msg)
         }
     }
@@ -1698,6 +1742,11 @@ class KapterkaViewModel(application: Application) : AndroidViewModel(application
                 _toastEvent.emit(result.errorMessage)
             }
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        repository.shutdownSync()
     }
 
     fun saveYooKassaSettings(shopId: String, secretKey: String, isTestMode: Boolean, priceRubles: Int) {

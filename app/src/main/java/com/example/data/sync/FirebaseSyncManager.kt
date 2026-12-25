@@ -2,6 +2,9 @@ package com.example.data.sync
 
 // Re-deploy trigger
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
 import com.example.BuildConfig
@@ -22,6 +25,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +123,13 @@ class FirebaseSyncManager(
     }
 
     private var activeUnitKey: String = ""
+    @Volatile private var lastConfiguredUnitKey: String = ""
+    @Volatile private var lastUnitName: String = ""
+    @Volatile private var hasPendingLocalChanges: Boolean = false
+    @Volatile private var networkWasLost: Boolean = false
+    @Volatile private var lastAutoReconnectSyncMs: Long = 0L
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var reconnectDebounceJob: Job? = null
     private var connectJob: Job? = null
     private var accessRetryJob: Job? = null
     private var lastCallsign: String = ""
@@ -174,6 +187,10 @@ class FirebaseSyncManager(
         const val ACTIVE_DEVICE_WINDOW_MS = 15 * 60 * 1000L
         const val PRESENCE_HEARTBEAT_MS = 5 * 60 * 1000L
         const val ACCESS_RETRY_MS = 60 * 1000L
+        const val CLOUD_READ_TIMEOUT_MS = 25_000L
+        const val CLOUD_WRITE_TIMEOUT_MS = 15_000L
+        const val RECONNECT_DEBOUNCE_MS = 2_000L
+        const val RECONNECT_MIN_INTERVAL_MS = 5_000L
         const val TOMBSTONE_POINT = "warehouse_point"
         const val TOMBSTONE_ITEM = "inventory_item"
         const val TOMBSTONE_STOCK = "stock_record"
@@ -432,7 +449,19 @@ class FirebaseSyncManager(
                 )
                 return false
             }
-            block()
+            val completed = withTimeoutOrNull(CLOUD_WRITE_TIMEOUT_MS) {
+                block()
+                true
+            } ?: false
+            if (!completed) {
+                hasPendingLocalChanges = true
+                _syncState.value = _syncState.value.copy(
+                    isOnline = false,
+                    syncMessage = "Офлайн — отправим при появлении сети"
+                )
+                Log.w(TAG, "Cloud write timed out ($label); queued for reconnect sync")
+                return false
+            }
             lastCloudError = null
             _syncState.value = _syncState.value.copy(
                 lastSyncTime = System.currentTimeMillis(),
@@ -441,13 +470,16 @@ class FirebaseSyncManager(
             )
             true
         } catch (e: FirebaseFirestoreException) {
+            hasPendingLocalChanges = true
             if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                 unitAccess.invalidateMembership(cleanKey)
                 val retryAccess = runCatching {
                     unitAccess.ensureMembership(cleanKey, fighterId(), lastCallsign, deviceId)
                 }.getOrNull()
                 if (retryAccess is UnitAccessResult.Member) {
-                    val retried = runCatching { block() }.isSuccess
+                    val retried = runCatching {
+                        withTimeoutOrNull(CLOUD_WRITE_TIMEOUT_MS) { block(); true } ?: false
+                    }.getOrDefault(false)
                     if (retried) {
                         lastCloudError = null
                         _syncState.value = _syncState.value.copy(
@@ -462,7 +494,10 @@ class FirebaseSyncManager(
             }
             Log.w(TAG, "Cloud write failed ($label): ${e.code}", e)
             false
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
+            hasPendingLocalChanges = true
             Log.w(TAG, "Cloud write failed ($label)", e)
             false
         }
@@ -519,7 +554,9 @@ class FirebaseSyncManager(
             }
         }
 
-        val cloud = unitRef.collection("sync_tombstones").get(Source.SERVER).await()
+        val cloud = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+            unitRef.collection("sync_tombstones").get(Source.SERVER).await()
+        }
         for (doc in cloud.documents) {
             val type = doc.getString("entityType").orEmpty()
             val entityId = doc.getString("entityId").orEmpty()
@@ -558,6 +595,11 @@ class FirebaseSyncManager(
         }
         val cleanKey = unitKey.trim()
         if (cleanKey.isEmpty()) return
+
+        lastConfiguredUnitKey = cleanKey
+        lastCallsign = callsign
+        lastUnitName = unitName
+        ensureNetworkMonitorRegistered()
 
         if (activeUnitKey == cleanKey && listeners.isNotEmpty()) {
             // Already listening for this unit, just send presence ping
@@ -605,6 +647,9 @@ class FirebaseSyncManager(
 
     /** Human-readable reason for a failed cloud call. */
     private fun cloudErrorText(e: Exception): String {
+        if (e is TimeoutCancellationException) {
+            return "Нет связи с облаком (таймаут ответа сервера). Проверьте интернет и повторите."
+        }
         val code = (e as? FirebaseFirestoreException)?.code
         return when (code) {
             FirebaseFirestoreException.Code.UNAVAILABLE, FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ->
@@ -929,7 +974,69 @@ class FirebaseSyncManager(
         }
     }
 
-    suspend fun syncAndReconcileAll(unitKey: String, callsign: String, unitName: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+    private fun ensureNetworkMonitorRegistered() {
+        if (!cloudBuildEnabled || networkCallback != null) return
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: Network) {
+                networkWasLost = true
+                if (lastConfiguredUnitKey.isNotBlank() && productionCloudEnabled) {
+                    _syncState.value = _syncState.value.copy(
+                        isOnline = false,
+                        syncMessage = "Нет сети — данные сохраняются на телефоне"
+                    )
+                }
+            }
+
+            override fun onAvailable(network: Network) {
+                scheduleReconnectSync()
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                val hasInternet = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                if (hasInternet) {
+                    scheduleReconnectSync()
+                }
+            }
+        }
+        val registered = runCatching {
+            cm.registerDefaultNetworkCallback(callback)
+        }.isSuccess
+        if (registered) {
+            networkCallback = callback
+        }
+    }
+
+    private fun scheduleReconnectSync() {
+        val shouldSync = SyncReconcilePolicy.shouldTriggerReconnectSync(
+            isPaused = isPaused,
+            entitlementAllowed = entitlementAllowsSync,
+            configuredUnitKey = lastConfiguredUnitKey,
+            wasOfflineOrDisconnected = networkWasLost || !_syncState.value.isOnline,
+            hasPendingWrites = hasPendingLocalChanges,
+            nowMs = System.currentTimeMillis(),
+            lastReconnectSyncMs = lastAutoReconnectSyncMs,
+            minIntervalMs = RECONNECT_MIN_INTERVAL_MS
+        )
+        if (!shouldSync) return
+        reconnectDebounceJob?.cancel()
+        reconnectDebounceJob = scope.launch(Dispatchers.IO) {
+            delay(RECONNECT_DEBOUNCE_MS)
+            val unitKey = lastConfiguredUnitKey.trim()
+            if (!productionCloudEnabled || unitKey.isEmpty()) return@launch
+            lastAutoReconnectSyncMs = System.currentTimeMillis()
+            Log.i(TAG, "Network restored; running automatic reconcile for [$unitKey]")
+            syncAndReconcileAll(unitKey, lastCallsign, lastUnitName)
+        }
+    }
+
+    suspend fun syncAndReconcileAll(
+        unitKey: String,
+        callsign: String,
+        unitName: String,
+        hasLocalUnitData: Boolean = true
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         reconcileMutex.withLock {
         if (!productionCloudEnabled) {
             val reason = disabledSyncReason()
@@ -940,11 +1047,17 @@ class FirebaseSyncManager(
                 syncMessage = reason,
                 isPaused = isPaused
             )
-                return@withLock Pair(false, reason)
+            return@withLock Pair(false, reason)
         }
         val cleanKey = unitKey.trim()
         if (cleanKey.isEmpty()) return@withLock Pair(false, "Не указан код общего склада")
+        if (activeUnitKey.isNotBlank() && activeUnitKey != cleanKey) {
+            stopSync()
+        }
+        lastConfiguredUnitKey = cleanKey
         lastCallsign = callsign
+        lastUnitName = unitName
+        ensureNetworkMonitorRegistered()
 
         _syncState.value = _syncState.value.copy(isSyncing = true, syncMessage = "Синхронизация базы [$cleanKey]...")
         try {
@@ -966,19 +1079,45 @@ class FirebaseSyncManager(
 
             try {
                 syncTombstones(cleanKey)
+            } catch (e: CancellationException) {
+                if (e !is TimeoutCancellationException) throw e
+                Log.w(TAG, "Tombstone sync timed out, continuing", e)
             } catch (e: Exception) {
                 // Deletion markers are best-effort; they must not block the rest of sync.
                 Log.w(TAG, "Tombstone sync failed, continuing", e)
             }
 
-            // 1. Fetch Cloud Stock Records first to know which points have inventory
-            val cloudStocksSnap = unitRef.collection("stock_records").get(Source.SERVER).await()
+            // Fetch all five collections from the server before mutating Room so we know
+            // whether this unit already has cloud data or is being initialized for the first time.
+            val cloudStocksSnap = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("stock_records").get(Source.SERVER).await()
+            }
+            val cloudPointsSnap = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("warehouse_points").get(Source.SERVER).await()
+            }
+            val cloudOpsSnap = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("operation_records").get(Source.SERVER).await()
+            }
+            val cloudReqSnap = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("requisitions").get(Source.SERVER).await()
+            }
+            val cloudItemsSnap = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("inventory_items").get(Source.SERVER).await()
+            }
+            val cloudHadAnyData = !cloudPointsSnap.isEmpty ||
+                !cloudStocksSnap.isEmpty ||
+                !cloudOpsSnap.isEmpty ||
+                !cloudReqSnap.isEmpty ||
+                !cloudItemsSnap.isEmpty
+
             val stockPointIds = cloudStocksSnap.documents.mapNotNull { it.getString("pointId") }.filter { it.isNotBlank() }.toSet()
 
             // 2. Reconcile Warehouse Points
             val localPointsBefore = dao.getAllPoints().first()
+            val localStocksBefore = dao.getAllStockRecords().first()
+            val localStockPointIds = localStocksBefore.map { it.pointId }.toSet()
+            val starterPointIds = com.example.data.local.InitialData.getAllStarterPointIds()
             val defaultPointsMap = com.example.data.local.InitialData.getDefaultPoints().associateBy { it.id }
-            val cloudPointsSnap = unitRef.collection("warehouse_points").get(Source.SERVER).await()
             val existingPointsMap = mutableMapOf<String, WarehousePoint>()
 
             for (doc in cloudPointsSnap.documents) {
@@ -993,6 +1132,19 @@ class FirebaseSyncManager(
                 if (p.name.isNotBlank() && !isTombstoned(cleanKey, TOMBSTONE_POINT, p.id)) {
                     existingPointsMap[p.id] = p
                 }
+            }
+            val cloudPointIds = existingPointsMap.keys.toSet()
+
+            // Drop unused starter points locally when a clean phone joins an existing cloud unit.
+            val staleStarterIds = SyncReconcilePolicy.starterPointsToPruneOnJoin(
+                localPointIds = localPointsBefore.map { it.id },
+                cloudPointIds = cloudPointIds,
+                hasLocalWorkingData = hasLocalUnitData,
+                cloudHadPoints = cloudPointIds.isNotEmpty(),
+                starterPointIds = starterPointIds
+            )
+            for (staleId in staleStarterIds) {
+                dao.deletePoint(staleId)
             }
 
             // A broken/incomplete cloud snapshot must never trigger destructive cleanup.
@@ -1009,6 +1161,7 @@ class FirebaseSyncManager(
             // Always ensure the root base warehouse exists (only base_sklad is protected).
             // Prefer the device's existing local base_sklad so Civilian/Empty "Основной склад"
             // is never overwritten with military "Базовый склад (КЗ)" on first cloud sync.
+            val pushedPointIds = mutableSetOf<String>()
             if (!existingPointsMap.containsKey("base_sklad")) {
                 val base = localPointsBefore.firstOrNull { it.id == "base_sklad" }
                     ?: defaultPointsMap["base_sklad"]
@@ -1019,7 +1172,17 @@ class FirebaseSyncManager(
                         isBase = true
                     )
                 existingPointsMap["base_sklad"] = base
-                pushWarehousePointAsync(cleanKey, base)
+                if (SyncReconcilePolicy.shouldPushLocalPointToCloud(
+                        pointId = base.id,
+                        cloudPointIds = cloudPointIds,
+                        cloudHadAnyData = cloudHadAnyData,
+                        localStockPointIds = localStockPointIds,
+                        starterPointIds = starterPointIds
+                    )
+                ) {
+                    pushedPointIds.add(base.id)
+                    pushWarehousePointAsync(cleanKey, base)
+                }
             }
 
             // Safety rule for next-safe:
@@ -1062,8 +1225,9 @@ class FirebaseSyncManager(
                 // Never delete local stock merely because a cloud snapshot does not contain it.
                 // Cloud rows also cannot overwrite a newer offline local edit.
                 for (s in recordsToInsert) {
-                    mergeCloudStockRecord(cleanKey, s)
-                    // ensureItemExists will be handled with real names during operation reconciliation below
+                    if (mergeCloudStockRecord(cleanKey, s)) {
+                        ensureLocalItemForStock(s.itemId)
+                    }
                 }
             } else {
                 // Empty cloud must never erase local stock.
@@ -1072,7 +1236,6 @@ class FirebaseSyncManager(
             }
 
             // 4. Reconcile Operation Records
-            val cloudOpsSnap = unitRef.collection("operation_records").get(Source.SERVER).await()
             // Merge cloud history locally. Do not delete local history by absence alone.
             for (doc in cloudOpsSnap.documents) {
                 val opTypeStr = doc.getString("type") ?: "INCOME"
@@ -1096,7 +1259,6 @@ class FirebaseSyncManager(
             }
 
             // 5. Reconcile Requisitions
-            val cloudReqSnap = unitRef.collection("requisitions").get(Source.SERVER).await()
             // Merge cloud requisitions locally without reverting newer local statuses.
             for (doc in cloudReqSnap.documents) {
                 val statusStr = doc.getString("status") ?: "PENDING"
@@ -1122,7 +1284,6 @@ class FirebaseSyncManager(
             }
 
             // 6. Reconcile Custom Items
-            val cloudItemsSnap = unitRef.collection("inventory_items").get(Source.SERVER).await()
             val cloudItemIds = mutableSetOf<String>()
             for (doc in cloudItemsSnap.documents) {
                 cloudItemIds.add(doc.id)
@@ -1151,7 +1312,16 @@ class FirebaseSyncManager(
             }.toSet()
 
             for (pt in dao.getAllPoints().first()) {
-                if (pt.id !in existingPointsMap && !isTombstoned(cleanKey, TOMBSTONE_POINT, pt.id)) {
+                if (pt.id !in pushedPointIds &&
+                    !isTombstoned(cleanKey, TOMBSTONE_POINT, pt.id) &&
+                    SyncReconcilePolicy.shouldPushLocalPointToCloud(
+                        pointId = pt.id,
+                        cloudPointIds = cloudPointIds,
+                        cloudHadAnyData = cloudHadAnyData,
+                        localStockPointIds = localStockPointIds,
+                        starterPointIds = starterPointIds
+                    )
+                ) {
                     pushWarehousePointAsync(cleanKey, pt)
                 }
             }
@@ -1171,15 +1341,20 @@ class FirebaseSyncManager(
                     pushOperationAsync(cleanKey, op, emptyList())
                 }
             }
+            var allPendingPushed = true
             for (req in dao.getAllRequisitions().first()) {
                 if (req.id !in cloudReqIds && !isTombstoned(cleanKey, TOMBSTONE_REQUISITION, req.id)) {
                     val persistedTs = getPersistedReqUpdatedAt(req.id)
                     val reqTs = if (persistedTs > 0L) persistedTs else req.timestamp.coerceAtLeast(System.currentTimeMillis())
-                    pushRequisitionNow(cleanKey, req, reqTs)
+                    if (!pushRequisitionNow(cleanKey, req, reqTs)) {
+                        allPendingPushed = false
+                    }
                 }
             }
 
             lastCloudError = null
+            networkWasLost = false
+            hasPendingLocalChanges = !allPendingPushed
             // 7. Connect and register realtime snapshot listeners
             startSyncForUnit(cleanKey, callsign, unitName)
 
@@ -1190,6 +1365,17 @@ class FirebaseSyncManager(
                 syncMessage = "Синхронизировано [$cleanKey]"
             )
             Pair(true, "База синхронизирована с каналом [$cleanKey]")
+        } catch (e: CancellationException) {
+            if (e !is TimeoutCancellationException) throw e
+            Log.e(TAG, "Timeout in syncAndReconcileAll", e)
+            lastCloudError = cloudErrorText(e)
+            _syncState.value = _syncState.value.copy(
+                isSyncing = false,
+                isOnline = false,
+                syncMessage = cloudErrorText(e)
+            )
+            startSyncForUnit(cleanKey, callsign, unitName)
+            Pair(false, cloudErrorText(e))
         } catch (e: Exception) {
             Log.e(TAG, "Error in syncAndReconcileAll", e)
             lastCloudError = cloudErrorText(e)
@@ -1420,7 +1606,11 @@ class FirebaseSyncManager(
      * "Загрузить данные из облака": this device becomes an exact copy of the
      * cloud. Local rows that the cloud no longer has are removed.
      */
-    suspend fun replaceLocalWithCloud(unitKey: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+    suspend fun replaceLocalWithCloud(
+        unitKey: String,
+        callsign: String = lastCallsign,
+        unitName: String = lastUnitName
+    ): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         reconcileMutex.withLock {
         val cleanKey = unitKey.trim()
         if (cleanKey.isEmpty()) {
@@ -1429,9 +1619,16 @@ class FirebaseSyncManager(
         if (!productionCloudEnabled) {
             return@withLock Pair(false, disabledSyncReason())
         }
+        if (activeUnitKey.isNotBlank() && activeUnitKey != cleanKey) {
+            stopSync()
+        }
+        lastConfiguredUnitKey = cleanKey
+        lastCallsign = callsign
+        lastUnitName = unitName
+        ensureNetworkMonitorRegistered()
         try {
             val access = runCatching {
-                unitAccess.ensureMembership(cleanKey, fighterId(), lastCallsign, deviceId)
+                unitAccess.ensureMembership(cleanKey, fighterId(), callsign, deviceId)
             }.getOrNull()
             if (access is UnitAccessResult.Denied) {
                 return@withLock Pair(false, access.reason)
@@ -1439,12 +1636,24 @@ class FirebaseSyncManager(
             val unitRef = firestore.collection("units").document(cleanKey)
             // Read everything first: nothing local is touched unless the whole
             // cloud snapshot arrived.
-            val cloudPoints = unitRef.collection("warehouse_points").get(Source.SERVER).await().documents
-            val cloudStocks = unitRef.collection("stock_records").get(Source.SERVER).await().documents
-            val cloudOps = unitRef.collection("operation_records").get(Source.SERVER).await().documents
-            val cloudReqs = unitRef.collection("requisitions").get(Source.SERVER).await().documents
-            val cloudItems = unitRef.collection("inventory_items").get(Source.SERVER).await().documents
-            val cloudTombstones = unitRef.collection("sync_tombstones").get(Source.SERVER).await().documents
+            val cloudPoints = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("warehouse_points").get(Source.SERVER).await().documents
+            }
+            val cloudStocks = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("stock_records").get(Source.SERVER).await().documents
+            }
+            val cloudOps = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("operation_records").get(Source.SERVER).await().documents
+            }
+            val cloudReqs = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("requisitions").get(Source.SERVER).await().documents
+            }
+            val cloudItems = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("inventory_items").get(Source.SERVER).await().documents
+            }
+            val cloudTombstones = withTimeout(CLOUD_READ_TIMEOUT_MS) {
+                unitRef.collection("sync_tombstones").get(Source.SERVER).await().documents
+            }
 
             val points = cloudPoints.mapNotNull { doc ->
                 val name = doc.getString("name").orEmpty()
@@ -1567,7 +1776,11 @@ class FirebaseSyncManager(
             dao.insertPoints(points)
             items.forEach { dao.insertItem(it) }
             dao.insertOrUpdateStockList(stocks)
-            operations.forEach { dao.insertOperation(it) }
+            stocks.forEach { ensureLocalItemForStock(it.itemId) }
+            operations.forEach { op ->
+                dao.insertOperation(op)
+                extractAndRegisterItemsFromOperationLocally(op)
+            }
             knownReqStatuses.clear()
             clearAllPersistedReqUpdatedAt()
             reqEntries.forEach { (req, updatedAt) ->
@@ -1577,6 +1790,9 @@ class FirebaseSyncManager(
             }
 
             lastCloudError = null
+            networkWasLost = false
+            hasPendingLocalChanges = false
+            startSyncForUnit(cleanKey, callsign, unitName)
             _syncState.value = _syncState.value.copy(
                 lastSyncTime = System.currentTimeMillis(),
                 isOnline = true,
@@ -1586,6 +1802,10 @@ class FirebaseSyncManager(
                 true,
                 "Готово: телефон = облако. Складов: ${points.size}, остатков: ${stocks.size}, операций: ${operations.size}, заявок: ${requisitions.size}."
             )
+        } catch (e: CancellationException) {
+            if (e !is TimeoutCancellationException) throw e
+            Log.e(TAG, "replaceLocalWithCloud timed out", e)
+            Pair(false, "Данные на телефоне не изменены. " + cloudErrorText(e))
         } catch (e: Exception) {
             Log.e(TAG, "replaceLocalWithCloud failed", e)
             Pair(false, "Данные на телефоне не изменены. " + cloudErrorText(e))
@@ -1941,6 +2161,35 @@ class FirebaseSyncManager(
         }
     }
 
+    private suspend fun ensureLocalItemForStock(itemId: String) {
+        if (itemId.isBlank() || dao.getItemById(itemId) != null) return
+        val defaultMatch = (com.example.data.local.InitialData.getCivilianItems() +
+            com.example.data.local.InitialData.getDefaultItems()).find { it.id == itemId }
+        if (defaultMatch != null) {
+            dao.insertItem(defaultMatch)
+        }
+    }
+
+    private suspend fun extractAndRegisterItemsFromOperationLocally(op: OperationRecord) {
+        if (op.itemsJson.isBlank()) return
+        try {
+            val entries = parseOperationItems(op.itemsJson)
+            for (entry in entries) {
+                if (entry.itemId.isNotBlank()) {
+                    ensureItemExists(
+                        unitKey = "",
+                        itemId = entry.itemId,
+                        nameHint = entry.itemName,
+                        unitHint = entry.unit,
+                        catClassHint = entry.categoryClass
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error extracting local items from op.itemsJson", e)
+        }
+    }
+
     private suspend fun extractAndRegisterItemsFromOperation(unitKey: String, op: OperationRecord) {
         if (op.itemsJson.isBlank()) return
         try {
@@ -1971,6 +2220,17 @@ class FirebaseSyncManager(
         } else {
             SyncState()
         }
+    }
+
+    fun shutdown() {
+        reconnectDebounceJob?.cancel()
+        reconnectDebounceJob = null
+        networkCallback?.let { cb ->
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            runCatching { cm?.unregisterNetworkCallback(cb) }
+        }
+        networkCallback = null
+        stopSync()
     }
 
     fun stopSync() {
