@@ -102,6 +102,7 @@ const requiredEntries = [
   'xl/worksheets/sheet1.xml'
 ];
 
+assert.ok(FORM_TEMPLATES.mb8, 'FORM_TEMPLATES.mb8 must exist');
 for (const formType of Object.keys(FORM_TEMPLATES)) {
   const result = buildFormXlsxBytes({
     formType,
