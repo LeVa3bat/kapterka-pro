@@ -13,7 +13,10 @@
       docTitle: 'ВЕДОМОСТЬ УЧЁТА ВЫДАЧИ СПЕЦОДЕЖДЫ, СПЕЦОБУВИ И ПРЕДОХРАНИТЕЛЬНЫХ ПРИСПОСОБЛЕНИЙ',
       formCode: 'Типовая межотраслевая форма № МБ-7 · ОКУД 0320003',
       fileName: 'vedomost-mb7.xlsx',
+      qtyFieldLabel: 'Кол-во',
       personColHeader: 'ФИО получателя / бригада',
+      personFieldLabel: 'Получатель / бригада',
+      personPlaceholder: 'ФИО или участок',
       signColHeader: 'Расписка в получении',
       defaultOrg: 'ООО «РемСтройМастер»',
       defaultWarehouse: 'Кладовая № 1 (Мастерская)',
@@ -30,7 +33,10 @@
       docTitle: 'ТРЕБОВАНИЕ-НАКЛАДНАЯ НА ВНУТРЕННЕЕ ПЕРЕМЕЩЕНИЕ МАТЕРИАЛОВ',
       formCode: 'Типовая межотраслевая форма № М-11 · ОКУД 0315006',
       fileName: 'nakladnaya-m11.xlsx',
+      qtyFieldLabel: 'Кол-во',
       personColHeader: 'Куда / через кого (получатель)',
+      personFieldLabel: 'Куда / через кого',
+      personPlaceholder: 'Цех, объект или ФИО',
       signColHeader: 'Отметка о приёмке',
       defaultOrg: 'Сервисный центр № 2',
       defaultWarehouse: 'Основной склад → Ремзона',
@@ -47,7 +53,10 @@
       docTitle: 'РАЗДАТОЧНАЯ (СДАТОЧНАЯ) ВЕДОМОСТЬ МАТЕРИАЛЬНЫХ ЦЕННОСТЕЙ',
       formCode: 'Форма № 8 по Приказу МО РФ № 139 · ОКУД 6002203',
       fileName: 'forma-8-vedomost.xlsx',
+      qtyFieldLabel: 'Кол-во',
       personColHeader: 'Получатель (подразделение / ФИО)',
+      personFieldLabel: 'Подразделение / ФИО',
+      personPlaceholder: 'Отделение или ФИО',
       signColHeader: 'Подпись и дата',
       defaultOrg: 'Подразделение снабжения',
       defaultWarehouse: 'Склад имущества (КЗ)',
@@ -64,8 +73,12 @@
       docTitle: 'АКТ НА СПИСАНИЕ МАЛОЦЕННЫХ И БЫСТРОИЗНАШИВАЮЩИХСЯ ПРЕДМЕТОВ',
       formCode: 'Типовая межотраслевая форма № МБ-8 · ОКУД 0320004',
       fileName: 'akt-spisaniya-mb8.xlsx',
+      qtyFieldLabel: 'Кол-во',
       personColHeader: 'Причина списания / МОЛ',
+      personFieldLabel: 'Причина / МОЛ',
+      personPlaceholder: 'Износ / ФИО МОЛ',
       signColHeader: 'Заключение комиссии',
+      signLine: 'Председатель комиссии: ______________   Члены комиссии: ______________   МОЛ: ______________',
       defaultOrg: 'ООО «РемСтройМастер»',
       defaultWarehouse: 'Кладовая № 1 (Инструмент и СИЗ)',
       defaultRows: [
@@ -74,6 +87,28 @@
         { name: 'Очки защитные закрытые', unit: 'шт.', qty: '3', person: 'Повреждение стекла / Егоров Д.В.' }
       ],
       hint: 'Сформировано по форме МБ-8 · В Склад PRO акт списания МБ-8 выгружается из проведённых списаний за 1 секунду.'
+    },
+    inv3: {
+      id: 'inv3',
+      tabLabel: 'ИНВ-3 · Инвентаризационная опись',
+      docTitle: 'ИНВЕНТАРИЗАЦИОННАЯ ОПИСЬ ТОВАРНО-МАТЕРИАЛЬНЫХ ЦЕННОСТЕЙ',
+      formCode: 'Унифицированная форма № ИНВ-3 · ОКУД 0317003',
+      fileName: 'inventarizacionnaya-opis-inv3.xlsx',
+      qtyColHeader: 'Факт (кол-во)',
+      qtyFieldLabel: 'Факт',
+      personColHeader: 'По учёту / стеллаж / примечание',
+      personFieldLabel: 'По учёту / стеллаж',
+      personPlaceholder: 'По учёту 3 · Стеллаж А-1',
+      signColHeader: 'Отметка комиссии',
+      signLine: 'Председатель комиссии: ______________   Члены комиссии: ______________   МОЛ: ______________',
+      defaultOrg: 'ООО «РемСтройМастер»',
+      defaultWarehouse: 'Основной склад (Секция А–Б)',
+      defaultRows: [
+        { name: 'Перфоратор SDS-Plus (дежурный)', unit: 'шт.', qty: '3', person: 'По учёту: 3 · Стеллаж А-1' },
+        { name: 'Перчатки с полимерным покрытием', unit: 'пар', qty: '24', person: 'По учёту: 25 · Недостача 1 · Стеллаж Б-2' },
+        { name: 'Масло моторное 5W-40 (канистра 5 л)', unit: 'шт.', qty: '6', person: 'По учёту: 6 · Секция ГСМ' }
+      ],
+      hint: 'Сформировано по форме ИНВ-3 · В Склад PRO остатки и расхождения сверяются прямо у стеллажа без интернета.'
     }
   };
 
@@ -299,7 +334,7 @@
       xmlTextCell('A' + headerRow, 2, '№') +
       xmlTextCell('B' + headerRow, 2, 'Наименование имущества / материала') +
       xmlTextCell('C' + headerRow, 2, 'Ед. изм.') +
-      xmlTextCell('D' + headerRow, 2, 'Кол-во') +
+      xmlTextCell('D' + headerRow, 2, tpl.qtyColHeader || 'Кол-во') +
       xmlTextCell('E' + headerRow, 2, tpl.personColHeader) +
       xmlTextCell('F' + headerRow, 2, tpl.signColHeader) +
       '</row>'
@@ -334,7 +369,7 @@
     var signRow = totalRow + 2;
     sheetRows.push(
       '<row r="' + signRow + '" ht="20" customHeight="1">' +
-      xmlTextCell('A' + signRow, 0, 'Выдал / отпустил: ______________   Принял: ______________   Проверил: ______________') +
+      xmlTextCell('A' + signRow, 0, tpl.signLine || 'Выдал / отпустил: ______________   Принял: ______________   Проверил: ______________') +
       '</row>'
     );
     var footRow = signRow + 2;
@@ -613,15 +648,16 @@
       return row;
     }
 
-    function createRowDom(data) {
+    function createRowDom(data, tpl) {
+      var activeTpl = tpl || FORM_TEMPLATES[currentForm] || FORM_TEMPLATES.mb7;
       var row = document.createElement('div');
       row.className = 'k3d-b-row';
 
       var fields = [
         { key: 'name', label: 'Наименование', placeholder: 'Например: Перчатки', max: 120, val: (data && data.name) || '' },
         { key: 'unit', label: 'Ед. изм.', placeholder: 'шт.', max: 20, val: (data && data.unit) || 'шт.' },
-        { key: 'qty', label: 'Кол-во', placeholder: '1', max: 12, val: (data && data.qty) || '1' },
-        { key: 'person', label: 'Получатель / куда', placeholder: 'ФИО или участок', max: 80, val: (data && data.person) || '' }
+        { key: 'qty', label: activeTpl.qtyFieldLabel || 'Кол-во', placeholder: '1', max: 12, val: (data && data.qty) || '1' },
+        { key: 'person', label: activeTpl.personFieldLabel || 'Получатель / куда', placeholder: activeTpl.personPlaceholder || 'ФИО или участок', max: 80, val: (data && data.person) || '' }
       ];
 
       fields.forEach(function (f) {
@@ -692,7 +728,7 @@
       if (warehouseInput) warehouseInput.value = tpl.defaultWarehouse;
       rowsHost.replaceChildren();
       tpl.defaultRows.forEach(function (r) {
-        rowsHost.appendChild(createRowDom(r));
+        rowsHost.appendChild(createRowDom(r, tpl));
       });
       if (statusEl) {
         statusEl.textContent = tpl.hint;
@@ -710,7 +746,7 @@
     if (addRowBtn) {
       addRowBtn.addEventListener('click', function () {
         if (rowsHost.children.length >= 15) return;
-        var node = createRowDom({ name: '', unit: 'шт.', qty: '1', person: '' });
+        var node = createRowDom({ name: '', unit: 'шт.', qty: '1', person: '' }, FORM_TEMPLATES[currentForm]);
         rowsHost.appendChild(node);
         refreshSummary();
         var first = node.querySelector('input');

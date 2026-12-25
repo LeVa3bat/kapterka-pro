@@ -118,9 +118,9 @@ class KapterkaRepository(
         if (starterItems.isNotEmpty()) {
             dao.insertItemsIfMissing(starterItems)
         }
-        val unitKey = getCurrentUnitKey()
-        if (unitKey.isNotBlank()) {
-            starterPoints.forEach { p -> syncManager?.pushWarehousePointAsync(unitKey, p) }
+        val prof = dao.getUserProfile().first()
+        if (prof != null && prof.unitKey.isNotBlank()) {
+            syncManager?.syncAndReconcileAll(prof.unitKey, prof.callsign, prof.unitName, hasLocalUnitData = false)
         }
         return true
     }
@@ -255,12 +255,25 @@ class KapterkaRepository(
 
     suspend fun replaceLocalWithCloud(): Pair<Boolean, String> {
         val p = dao.getUserProfile().first() ?: return Pair(false, "Профиль не найден")
-        return syncManager?.replaceLocalWithCloud(p.unitKey) ?: Pair(false, "Синхронизация отключена")
+        return syncManager?.replaceLocalWithCloud(p.unitKey, p.callsign, p.unitName) ?: Pair(false, "Синхронизация отключена")
     }
 
-    suspend fun triggerCloudSync(): Pair<Boolean, String> {
+    suspend fun triggerCloudSync(hasLocalDataOverride: Boolean? = null): Pair<Boolean, String> {
         val p = dao.getUserProfile().first() ?: return Pair(false, "Профиль не найден")
-        return syncManager?.syncAndReconcileAll(p.unitKey, p.callsign, p.unitName) ?: Pair(false, "Синхронизация отключена")
+        val hasLocal = hasLocalDataOverride ?: hasLocalUnitData()
+        return syncManager?.syncAndReconcileAll(p.unitKey, p.callsign, p.unitName, hasLocalUnitData = hasLocal)
+            ?: Pair(false, "Синхронизация отключена")
+    }
+
+    suspend fun switchUnitKeyAndSync(profile: UserProfile, hasLocalUnitData: Boolean): Pair<Boolean, String> {
+        syncManager?.stopSync()
+        dao.saveUserProfile(profile)
+        return syncManager?.syncAndReconcileAll(profile.unitKey, profile.callsign, profile.unitName, hasLocalUnitData = hasLocalUnitData)
+            ?: Pair(false, "Синхронизация отключена")
+    }
+
+    fun shutdownSync() {
+        syncManager?.shutdown()
     }
 
     suspend fun clearAllData() {
