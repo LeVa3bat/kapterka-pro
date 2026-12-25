@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>История обновлений Склад PRO — версии Android-приложения</title>
-  <meta name="description" content="История релизов Склад PRO (ранее — Каптёрка PRO): текущая версия 4.0.4 build 44, предыдущие изменения, совместимость и проверка APK.">
+  <meta name="description" content="История релизов Склад PRO (ранее — Каптёрка PRO): текущая версия 4.0.5 build 45, предыдущие изменения, совместимость и проверка APK.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="canonical" href="https://skladpro-app.ru/updates.html">
   <meta property="og:type" content="website">
@@ -30,22 +30,38 @@
       <div class="eyebrow">Release history</div>
       <h1>История обновлений</h1>
       <p class="lead">Что изменилось между версиями, какая сборка опубликована сейчас и какие параметры совместимости сохраняются.</p>
-      <div class="chips"><span>Текущая <span data-release-version>4.0.4</span></span><span>build <span data-release-code>44</span></span><span>Android <span data-release-android>7.0+</span></span><span>Room DB v3</span></div>
+      <div class="chips"><span>Текущая <span data-release-version>4.0.5</span></span><span>build <span data-release-code>45</span></span><span>Android <span data-release-android>7.0+</span></span><span>Room DB v3</span></div>
       <div class="cta"><a class="btn primary" href="kapterka-pro.apk" download>Скачать текущий APK</a><a class="btn secondary" href="https://apps.rustore.ru/app/com.aistudio.kapterka.jmwqve" data-release-rustore target="_blank" rel="noopener noreferrer">Открыть RuStore</a></div>
     </section>
 
     <div class="release-list">
       <article class="release">
-        <div class="release-head"><div><strong>Склад PRO <span data-release-version>4.0.4</span></strong><small>build <span data-release-code>44</span> • <span data-release-type>упрощённый вход с автооблаком, 3 профиля (включая Ф-8/Ф-18), демо 14 дней и новые тарифы PRO</span></small></div><span class="release-badge">Текущая версия</span></div>
+        <div class="release-head"><div><strong>Склад PRO <span data-release-version>4.0.5</span></strong><small>build <span data-release-code>45</span> • <span data-release-type>автосинхронизация при возврате сети, защита от зависаний обмена и чистая загрузка по ключу склада</span></small></div><span class="release-badge">Текущая версия</span></div>
         <ul data-release-highlights>
+          <li>добавлена автоматическая синхронизация при появлении интернета (ConnectivityManager.NetworkCallback): офлайн-операции, остатки и заявки отправляются в облако сразу после восстановления связи без перезапуска приложения;</li>
+          <li>при подключении нового или второго телефона по ключу склада (kapt_…) данные подгружаются строго из облака этого склада без засорения канала чужими шаблонными складами, а профиль учёта определяется автоматически;</li>
+          <li>добавлены таймауты чтения и записи облака (25 с / 15 с) и корректная остановка старых слушателей при смене ключа: кнопка «Синхронизировать» больше не зависает при нестабильном мобильном интернете;</li>
+          <li>улучшен режим «Загрузить всё из облака» с восстановлением позиций справочника и безопасным переключением активного склада; пакет com.aistudio.kapterka.jmwqve, подпись, база Room v3 и данные сохраняются при установке поверх.</li>
+        </ul>
+        <div class="spec">
+          <div><span>Package</span><strong class="mono" data-release-package>com.aistudio.kapterka.jmwqve</strong></div>
+          <div><span>versionCode</span><strong data-release-code>45</strong></div>
+          <div><span>Room DB</span><strong>3 • схема базы сохранена</strong></div>
+          <div><span>Обновление</span><strong>устанавливайте поверх «Каптёрка PRO» / «Склад PRO» с прежней подписью; данные, синхронизация и PRO сохраняются</strong></div>
+        </div>
+      </article>
+
+      <article class="release">
+        <div class="release-head"><div><strong>Склад PRO <span>4.0.4</span></strong><small>build <span>44</span> • <span>упрощённый вход с автооблаком, 3 профиля (включая Ф-8/Ф-18), демо 14 дней и новые тарифы PRO</span></small></div><span class="release-badge">История</span></div>
+        <ul>
           <li>упрощённая регистрация с автоматическим облаком по умолчанию и входом по QR-коду команды для синхронизации нескольких телефонов;</li>
           <li>при первом запуске доступны все три профиля учёта: «Склад, мастерская, СТО», «Подразделение / Спецучёт» (ведомости Ф-8 и Ф-18) и «Пустой склад»;</li>
           <li>полноценный демо-доступ увеличен с 3 до 14 дней, снижены тарифы PRO (290 ₽/мес, 750 ₽/90 дн, 1 990 ₽/год) и добавлены автоматические напоминания о продлении;</li>
           <li>обновлён экран оплаты PRO и добавлено включение облачной синхронизации в одно нажатие из локального режима; пакет com.aistudio.kapterka.jmwqve, подпись, база Room v3 и данные сохраняются при установке поверх.</li>
         </ul>
         <div class="spec">
-          <div><span>Package</span><strong class="mono" data-release-package>com.aistudio.kapterka.jmwqve</strong></div>
-          <div><span>versionCode</span><strong data-release-code>44</strong></div>
+          <div><span>Package</span><strong class="mono">com.aistudio.kapterka.jmwqve</strong></div>
+          <div><span>versionCode</span><strong>44</strong></div>
           <div><span>Room DB</span><strong>3 • схема базы сохранена</strong></div>
           <div><span>Обновление</span><strong>устанавливайте поверх «Каптёрка PRO» / «Склад PRO» с прежней подписью; данные, синхронизация и PRO сохраняются</strong></div>
         </div>
