@@ -1,5 +1,8 @@
 (function(){
   'use strict';
+  const analyticsHostMatch = String((location && location.href) || '').match(/^https?:\/\/([^/?#:]+)/i);
+  const analyticsHost = String((location && location.hostname) || (analyticsHostMatch && analyticsHostMatch[1]) || '').toLowerCase();
+  const analyticsHostAllowed = analyticsHost === 'skladpro-app.ru' || analyticsHost === 'www.skladpro-app.ru';
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
   window.ym = window.ym || function(){ (window.ym.a = window.ym.a || []).push(arguments); };
@@ -35,7 +38,7 @@
       document.head.appendChild(script);
     }
     function start() {
-      if (started) return;
+      if (started || !analyticsHostAllowed) return;
       started = true;
       window.clearTimeout(delayTimer);
       interactionTypes.forEach(type =>
@@ -57,6 +60,7 @@
         loadScript('https://mc.yandex.ru/metrika/tag.js', 'kapterka-guide-ym', scheduleGoogle);
       });
     }
+    if (!analyticsHostAllowed) return start;
     interactionTypes.forEach(type =>
       window.addEventListener(type, start, { once:true, passive:true, capture:true })
     );
